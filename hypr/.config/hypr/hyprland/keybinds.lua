@@ -37,6 +37,10 @@ hl.bind(mainMod .. " + R", hl.dsp.exec_cmd("~/.config/waybar/scripts/launch.sh")
 -- Lock screen
 hl.bind(mainMod .. " + L", hl.dsp.exec_cmd("hyprlock"))
 
+-- Rescue: force monitor back on if the screen ever appears stuck black.
+-- locked = true so it still fires while hyprlock is active.
+hl.bind(mainMod .. " + SHIFT + P", hl.dsp.exec_cmd("hyprctl dispatch dpms on"), { locked = true })
+
 -- Screenshot
 hl.bind(mainMod .. " + Print", hl.dsp.exec_cmd("~/.config/rofi/scripts/screenshot.sh"))
 hl.bind("Print", hl.dsp.exec_cmd("~/.config/rofi/scripts/screenshot.sh \"[AREA] Select Area\""))
