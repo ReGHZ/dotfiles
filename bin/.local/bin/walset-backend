@@ -159,9 +159,9 @@ elif ! wal -i "$IMAGE" -n -s -t -e; then
 fi
 
 # Use Matugen to generate Material You colors
-MATUGEN_ARGS=()
+MATUGEN_ARGS=(--prefer saturation)
 if is_grayscale "$IMAGE"; then
-  MATUGEN_ARGS=(--type scheme-monochrome --fallback-color "$(gray_mean "$IMAGE")")
+  MATUGEN_ARGS+=(--type scheme-monochrome --fallback-color "$(gray_mean "$IMAGE")")
 fi
 matugen image "$IMAGE" --source-color-index 0 "${MATUGEN_ARGS[@]}"
 
