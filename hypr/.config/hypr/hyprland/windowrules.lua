@@ -63,9 +63,6 @@ hl.window_rule({ match = { class = "^sticky-note$" }, float = true, center = tru
 -- Clipboard edit floating
 hl.window_rule({ match = { class = "^clipboard-edit$" }, float = true, center = true, size = "600 300" })
 
--- Game idle inhibit
-hl.window_rule({ match = { title = "^Hades$" }, idle_inhibit = "always" })
-
 -- YouTube Picture-in-Picture
 hl.window_rule({
     match = { title = "^(Picture-in-Picture)$" },
