@@ -11,20 +11,26 @@ local stickyNote = "~/.config/rofi/scripts/note-launcher.sh"
 local mainMod = "SUPER" -- Sets "Windows" key as main modifier
 
 -- --- App Launchers ---
-hl.bind(mainMod .. " + Return", hl.dsp.exec_cmd(terminal))
-hl.bind(mainMod .. " + E", hl.dsp.exec_cmd(fileManager))
-hl.bind(mainMod .. " + D", hl.dsp.exec_cmd(menu))
-hl.bind(mainMod .. " + A", hl.dsp.exec_cmd(clipboard))
-hl.bind(mainMod .. " + B", hl.dsp.exec_cmd("librewolf"))
-hl.bind(mainMod .. " + Q", hl.dsp.exec_cmd("code"))
-hl.bind(mainMod .. " + T", hl.dsp.exec_cmd(theme))
-hl.bind(mainMod .. " + X", hl.dsp.exec_cmd(stickyNote))
+local launchers = {
+    Return = terminal,
+    E = fileManager,
+    D = menu,
+    A = clipboard,
+    B = "librewolf",
+    Q = "code",
+    T = theme,
+    X = stickyNote,
+}
+
+for key, cmd in pairs(launchers) do
+    hl.bind(mainMod .. " + " .. key, hl.dsp.exec_cmd(cmd))
+end
 
 -- Night mode
-hl.bind("SUPER + N", hl.dsp.exec_cmd("~/.local/bin/night-mode.sh"))
+hl.bind(mainMod .. " + N", hl.dsp.exec_cmd("~/.local/bin/night-mode.sh"))
 
 -- Speed mode
-hl.bind("WIN + F1", hl.dsp.exec_cmd("~/.config/hypr/gamemode.sh"))
+hl.bind(mainMod .. " + F1", hl.dsp.exec_cmd("~/.config/hypr/gamemode.sh"))
 
 -- --- Window Management ---
 hl.bind(mainMod .. " + C", hl.dsp.window.close())
@@ -77,15 +83,47 @@ hl.bind(mainMod .. " + mouse:272", hl.dsp.window.drag(), { mouse = true })
 hl.bind(mainMod .. " + mouse:273", hl.dsp.window.resize(), { mouse = true })
 
 -- Resize active window with CTRL+ALT+arrows.
--- NOTE: routed through `hyprctl dispatch` rather than a hl.dsp.window.resize()
--- table, because that helper's exact shape for a *relative* resize (as
--- opposed to resizing to an absolute size) isn't confirmed from available
--- references. `hyprctl dispatch resizeactive <dx> <dy>` is the same
--- dispatcher hyprlang used, so this is guaranteed to keep working.
-hl.bind("CTRL + ALT + LEFT", hl.dsp.exec_cmd("hyprctl dispatch resizeactive \"-50 0\""))
-hl.bind("CTRL + ALT + RIGHT", hl.dsp.exec_cmd("hyprctl dispatch resizeactive \"50 0\""))
-hl.bind("CTRL + ALT + UP", hl.dsp.exec_cmd("hyprctl dispatch resizeactive \"0 -50\""))
-hl.bind("CTRL + ALT + DOWN", hl.dsp.exec_cmd("hyprctl dispatch resizeactive \"0 50\""))
+local resize_step = 50
+
+hl.bind(
+  "CTRL + ALT + LEFT",
+  hl.dsp.window.resize({
+    x = -resize_step,
+    y = 0,
+    relative = true
+  }),
+  { repeating = true }
+)
+
+hl.bind(
+  "CTRL + ALT + RIGHT",
+  hl.dsp.window.resize({
+    x = resize_step,
+    y = 0,
+    relative = true
+  }),
+  { repeating = true }
+)
+
+hl.bind(
+  "CTRL + ALT + UP",
+  hl.dsp.window.resize({
+    x = 0,
+    y = -resize_step,
+    relative = true
+  }),
+  { repeating = true }
+)
+
+hl.bind(
+  "CTRL + ALT + DOWN",
+  hl.dsp.window.resize({
+    x = 0,
+    y = resize_step,
+    relative = true
+  }),
+  { repeating = true }
+)
 
 -- Laptop multimedia keys for volume and LCD brightness
 hl.bind("XF86AudioRaiseVolume", hl.dsp.exec_cmd("amixer set Master 5%+ && pkill -RTMIN+10 waybar"),
