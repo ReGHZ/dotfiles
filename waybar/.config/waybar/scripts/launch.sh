@@ -12,4 +12,5 @@ sleep 0.2
 
 # Start services
 swaync &
-waybar -c ~/.config/waybar/config.jsonc -s ~/.config/waybar/style.css > /dev/null 2>&1 &
+# waybar is (re)started by ~/.local/bin/togglebar.sh within ~1s.
+# Starting it here too races with togglebar and spawns a duplicate bar.

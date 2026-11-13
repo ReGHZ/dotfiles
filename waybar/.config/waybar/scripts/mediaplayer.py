@@ -153,7 +153,7 @@ class PlayerManager:
             if name == "spotify":
                 meta = player.props.metadata
                 if meta and "mpris:trackid" in meta.keys() and ":ad:" in meta["mpris:trackid"]:
-                    return "[PLAY]  Advertisement"
+                    return "PLAY: advertisement"
 
             if artist and title:
                 info = f"{artist} - {title}"
@@ -162,8 +162,8 @@ class PlayerManager:
             else:
                 return ""
 
-            prefix = "[PLAY]" if player.props.status == "Playing" else "[STOP]"
-            return f"{prefix}  {info}"
+            prefix = "PLAY:" if player.props.status == "Playing" else "PAUSE:"
+            return f"{prefix} {info}"
         except Exception as e:
             logger.debug(f"Error formatting: {e}")
             return ""

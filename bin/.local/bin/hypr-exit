@@ -1,0 +1,35 @@
+#!/bin/sh
+# Keluar dari Hyprland dengan rapi: hypr-exit [logout|poweroff|reboot]
+#
+# Tanpa ini, daemon (hypridle, awww-daemon, xdg-desktop-portal-hyprland,
+# hyprpolkitagent) crash + coredump karena compositor hilang tiba-tiba,
+# dan aplikasi tidak sempat menyimpan state.
+
+ACTION=${1:-logout}
+case "$ACTION" in
+    logout)   LABEL="Logging out..." ;;
+    poweroff) LABEL="Shutting down..." ;;
+    reboot)   LABEL="Rebooting..." ;;
+    *) echo "pakai: hypr-exit [logout|poweroff|reboot]" >&2; exit 2 ;;
+esac
+
+# 1. Hentikan daemon latar lebih dulu, selagi Hyprland masih hidup.
+pkill -x hypridle
+pkill -x awww-daemon
+systemctl --user stop xdg-desktop-portal-hyprland.service hyprpolkitagent.service 2>/dev/null
+
+# 2. Tutup aplikasi dengan sopan, lalu logout / matikan.
+if ! command -v hyprshutdown >/dev/null 2>&1; then
+    [ "$ACTION" = logout ] && exec hyprctl dispatch 'hl.dsp.exit()'
+    exec systemctl "$ACTION"
+fi
+
+if [ "$ACTION" = logout ]; then
+    exec hyprshutdown -t "$LABEL"
+fi
+
+# poweroff/reboot: tutup aplikasi tanpa keluar dari Hyprland (--no-exit),
+# tunggu sampai selesai (--no-fork), lalu systemctl selagi sesi masih aktif
+# (setelah Hyprland keluar, polkit bisa menolak poweroff dari sesi yang sudah tidak aktif).
+hyprshutdown --no-exit --no-fork -t "$LABEL"
+exec systemctl "$ACTION"

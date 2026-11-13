@@ -1,0 +1,5 @@
+BG={{colors.background.default.hex_stripped}}
+ACCENT={{colors.primary.default.hex_stripped}}
+TEXT={{colors.on_background.default.hex_stripped}}
+ERR={{colors.error.default.hex_stripped}}
+DIM={{colors.outline.default.hex_stripped}}

@@ -1,0 +1,96 @@
+#!/usr/bin/env python3
+"""eww deflisten: now-playing info with a braille progress bar.
+
+Metadata/status changes come from `playerctl --follow` (event driven);
+position is only sampled once per second while something is Playing.
+"""
+import ctypes
+import json
+import signal
+import subprocess
+import sys
+import threading
+import time
+
+BRAILLE = ["⠀", "⠁", "⠃", "⠇", "⡇", "⣇", "⣧", "⣷", "⣿"]
+SEP = "\x1f"
+FMT = SEP.join(["{{status}}", "{{artist}}", "{{title}}", "{{mpris:length}}", "{{playerName}}"])
+
+state = {"show": False, "status": "", "artist": "", "title": "", "len": 0, "player": ""}
+lock = threading.Lock()
+
+def _die_with_parent():
+    """Child gets SIGTERM if this script dies (even by SIGKILL from eww)."""
+    ctypes.CDLL("libc.so.6", use_errno=True).prctl(1, signal.SIGTERM)  # PR_SET_PDEATHSIG
+
+
+def bar(frac, width=20):
+    full = round(max(0.0, min(1.0, frac)) * width)
+    return "[" + BRAILLE[8] * full + BRAILLE[0] * (width - full) + "]"
+
+
+def mmss(secs):
+    secs = max(0, int(secs))
+    h, m, s = secs // 3600, secs % 3600 // 60, secs % 60
+    return f"{h}:{m:02d}:{s:02d}" if h else f"{m}:{s:02d}"
+
+
+def position():
+    try:
+        out = subprocess.run(["playerctl", "-p", state["player"], "position"],
+                             capture_output=True, text=True, timeout=2).stdout
+        return float(out.strip() or 0)
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return 0.0
+
+
+def emit():
+    with lock:
+        s = dict(state)
+    pos = position() if s["show"] else 0.0
+    length = s["len"] / 1e6
+    # bar + gap + time fill the panel's 47 columns exactly (time is right-aligned)
+    t = f"{mmss(pos)}/{mmss(length)}" if length else mmss(pos)
+    cells = max(8, 47 - 2 - 2 - len(t))
+    payload = {
+        "show": s["show"],
+        "playing": s["status"] == "Playing",
+        "title": s["title"] or "Unknown",
+        "artist": s["artist"] or s["player"],
+        "bar": bar(pos / length if length else 0, cells),
+        "time": t,
+        "icon": "󰏤" if s["status"] == "Playing" else "󰐊",
+    }
+    sys.stdout.write(json.dumps(payload, ensure_ascii=False) + "\n")
+    sys.stdout.flush()
+
+
+def ticker():
+    while True:
+        time.sleep(1)
+        if state["status"] == "Playing":
+            emit()
+
+
+def main():
+    emit()
+    threading.Thread(target=ticker, daemon=True).start()
+    proc = subprocess.Popen(["playerctl", "--follow", "metadata", "--format", FMT],
+                            stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, preexec_fn=_die_with_parent)
+    for line in proc.stdout:
+        parts = line.rstrip("\n").split(SEP)
+        with lock:
+            if len(parts) < 5 or not parts[0]:
+                state.update(show=False, status="")
+            else:
+                status, artist, title, length, player = parts[:5]
+                state.update(show=status in ("Playing", "Paused"), status=status, artist=artist,
+                             title=title, len=int(length) if length.isdigit() else 0, player=player)
+        emit()
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except (BrokenPipeError, KeyboardInterrupt):
+        pass

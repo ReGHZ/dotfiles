@@ -1,108 +1,48 @@
 #!/usr/bin/env bash
-# Rofi Audio Control - ASCII Style for Hyprland
+# Volume popup (click on waybar VOL:). Levels + speaker/mic mute toggles.
+# Rows show the current STATE ("on"/"muted"); selecting a toggle flips it.
+# Muted rows are drawn as urgent. Scroll on the module = 1% steps.
 
-# ========================
-# Config Section
-# ========================
-THEME_DIR="$HOME/.config/rofi/themes"
-THEME_STYLE='style-1.rasi'
-THEME="$THEME_DIR/$THEME_STYLE"
+THEME="$HOME/.config/rofi/themes/popup.rasi"
+BAR="$HOME/.config/waybar/scripts/braille_bar.sh"
+LEVELS=(10 30 50 70 100)
 
-# ========================
-# Audio Status Check
-# ========================
-get_audio_status() {
-  speaker_info=$(wpctl get-volume @DEFAULT_AUDIO_SINK@)
-  speaker_vol=$(echo "$speaker_info" | awk '{print int($2 * 100)}')
-  [[ "$speaker_info" == *"MUTED"* ]] && speaker_muted="yes" || speaker_muted="no"
+spk=$(wpctl get-volume @DEFAULT_AUDIO_SINK@)
+vol=$(awk '{print int($2 * 100 + 0.5)}' <<< "$spk")
+[[ "$spk" == *MUTED* ]] && spk_muted=1 || spk_muted=0
+mic=$(wpctl get-volume @DEFAULT_AUDIO_SOURCE@ 2>/dev/null)
+[[ "$mic" == *MUTED* ]] && mic_muted=1 || mic_muted=0
 
-  mic_info=$(wpctl get-volume @DEFAULT_AUDIO_SOURCE@ 2>/dev/null)
-  mic_vol=$(echo "$mic_info" | awk '{print int($2 * 100)}')
-  [[ "$mic_info" == *"MUTED"* ]] && mic_muted="yes" || mic_muted="no"
+rows=() active="" best=999
+for i in "${!LEVELS[@]}"; do
+	l=${LEVELS[$i]}
+	rows+=("$(bash "$BAR" "$l" 100) $(printf '%4s' "$l%")")
+	d=$(( l > vol ? l - vol : vol - l ))
+	(( d < best )) && best=$d active=$i
+done
+n=${#LEVELS[@]}
+urgent=()
+(( spk_muted )) && { rows+=("[SPK]   muted"); urgent+=("$n"); } || rows+=("[SPK]   on")
+(( mic_muted )) && { rows+=("[MIC]   muted"); urgent+=("$((n + 1))"); } || rows+=("[MIC]   on")
+rows+=("[MIXER] pavucontrol")
 
-  active=""
-  urgent=""
-}
+args=(-a "$active" -selected-row "$active")
+(( ${#urgent[@]} )) && args+=(-u "$(IFS=,; echo "${urgent[*]}")")
+(( spk_muted )) && prompt="muted" || prompt="${vol}%"
 
-# ========================
-# Update UI Elements
-# ========================
-update_ui_elements() {
-  if [[ "$speaker_muted" == "no" ]]; then
-    sicon='[SPK]' 
-    stext='Unmute'
-    active="-a 1"
-  else
-    sicon='[SPK]'
-    stext='Mute'
-    urgent="-u 1"
-  fi
+choice=$(printf '%s\n' "${rows[@]}" | rofi -dmenu -theme "$THEME" \
+	-theme-str 'textbox-prompt-colon {str: "[VOL]";}' \
+	-p "$prompt" "${args[@]}" -format i)
 
-  if [[ "$mic_muted" == "no" ]]; then
-    micon='[MIC]' 
-    mtext='Unmute'
-    [ -n "$active" ] && active+=",3" || active="-a 3"
-  else
-    micon='[MIC]'
-    mtext='Mute'
-    [ -n "$urgent" ] && urgent+=",3" || urgent="-u 3"
-  fi
-
-  prompt="Speaker: $stext | Mic: $mtext"
-  mesg="[Volume: $speaker_vol% ] | [Mic Level: $mic_vol%]"
-
-  options=(
-      "[+VOL] Increase"
-      "$sicon $stext"
-      "[-VOL] Decrease"
-      "$micon $mtext"
-      "[SET] Pavucontrol"
-    )
-}
-
-# ========================
-# Audio Control Functions
-# ========================
-toggle_speaker() {
-  wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle
-}
-
-toggle_mic() {
-  wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle
-}
-
-adjust_volume() {
-  wpctl set-volume @DEFAULT_AUDIO_SINK@ "$1"
-}
-
-
-# ========================
-# Rofi Menu
-# ========================
-
-show_menu() {
-  rofi -theme "$THEME" \
-  -theme-str "window {width: 400px;}" \
-  -theme-str "listview {columns: 1; lines: 5;}" \
-  -theme-str 'textbox-prompt-colon {str: "[VOL]";}' \
-  -dmenu \
-  -p "$prompt" \
-  -mesg "$mesg" \
-  ${active} ${urgent} \
-  -markup-rows \
-  <<< "$(printf "%s\n" "${options[@]}")"
-}
-
-# ========================
-# Main Execution
-# ========================
-get_audio_status
-update_ui_elements
-
-case $(show_menu) in
-  "${options[0]}") adjust_volume 5%+ ;;
-  "${options[1]}") toggle_speaker ;;
-  "${options[2]}") adjust_volume 5%- ;;
-  "${options[3]}") toggle_mic ;;
-  "${options[4]}") pavucontrol ;;
-esac
+[[ -z "$choice" ]] && exit 0
+if (( choice < n )); then
+	wpctl set-volume @DEFAULT_AUDIO_SINK@ "${LEVELS[$choice]}%"
+	wpctl set-mute @DEFAULT_AUDIO_SINK@ 0
+elif (( choice == n )); then
+	wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle
+elif (( choice == n + 1 )); then
+	wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle
+else
+	pavucontrol &
+fi
+pkill -RTMIN+10 waybar

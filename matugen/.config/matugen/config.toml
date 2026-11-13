@@ -12,6 +12,11 @@ post_hook = 'hyprctl reload'
 input_path = '~/.config/matugen/templates/waybar-colors.css'
 output_path = '~/.config/waybar/waybar-colors.css'
 
+[templates.swaync]
+input_path = '~/.config/matugen/templates/swaync-colors.css'
+output_path = '~/.config/swaync/swaync-colors.css'
+post_hook = 'swaync-client -rs'
+
 # ---
 
 [templates.gtk3]
@@ -42,3 +47,14 @@ output_path = '~/.config/eww/colors.scss'
 input_path = '~/.config/matugen/templates/pywalfox-colors.json'
 output_path = '~/.cache/wal/colors.json'
 post_hook = "pywalfox update"
+[templates.hyprlock]
+input_path = '~/.config/matugen/templates/hyprlock.conf'
+output_path = '~/.config/hypr/hyprlock.conf'
+
+[templates.swaylock]
+input_path = '~/.config/matugen/templates/swaylock.conf'
+output_path = '~/.config/swaylock/config'
+
+[templates.ly]
+input_path = '~/.config/matugen/templates/ly-colors'
+output_path = '~/.config/ly-colors'

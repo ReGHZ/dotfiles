@@ -1,4 +1,4 @@
-MIT License
+# MIT License
 
 Copyright (c) 2026 ReGHZ
 
@@ -19,3 +19,14 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+---
+
+## Third-party content
+
+The MIT license above covers the configs and scripts in this repository. It
+does **not** cover the artwork in `wallpapers/`:
+
+- `wallpapers/oriana-solstair-farewell.png` — *Farewell* by Oriana Solstair.
+  All rights remain with the artist; it is included only as the default
+  wallpaper for this setup.

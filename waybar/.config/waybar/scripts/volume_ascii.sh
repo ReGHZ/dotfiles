@@ -7,7 +7,7 @@ volume=$(wpctl get-volume @DEFAULT_AUDIO_SINK@ | awk '{print int($2 * 100)}')
 is_muted=$(wpctl get-volume @DEFAULT_AUDIO_SINK@ | grep -o "MUTED")
 
 if [ "$is_muted" == "MUTED" ]; then
-  bar="[Muted]"
+  bar="[MUTED]"
   class="muted"
   volume=0
 else
@@ -21,4 +21,4 @@ else
   fi
 fi
 
-echo "{\"text\": \"Vol: $bar\", \"percentage\": $volume, \"class\": \"$class\"}"
+echo "{\"text\": \"VOL: $bar\", \"percentage\": $volume, \"class\": \"$class\"}"

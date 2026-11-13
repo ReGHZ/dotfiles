@@ -63,4 +63,6 @@ else
   fi
 fi
 
-echo "{\"text\": \"Bat: $bar\", \"percentage\": $capacity, \"class\": \"$class\"}"
+# CHG while charging, BAT otherwise (no background block needed)
+key="BAT"; [[ "$status" == "Charging" ]] && key="CHG"
+echo "{\"text\": \"$key: $bar\", \"percentage\": $capacity, \"class\": \"$class\"}"

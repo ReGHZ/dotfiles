@@ -1,0 +1,94 @@
+#!/usr/bin/env python3
+"""eww deflisten: audio spectrum line (▁▂▃▅▇█) from cava.
+
+cava only runs while a player reports "Playing"; otherwise it is stopped
+and an empty line is emitted, so there is no cost when nothing plays.
+"""
+import ctypes
+import os
+import signal
+import subprocess
+import sys
+import threading
+
+BARS = 47  # fills the panel width (382px inner / ~8px per char at 13px)
+LEVELS = "▁▂▃▄▅▆▇█"
+CONF = os.path.join(os.environ.get("XDG_RUNTIME_DIR", "/tmp"), "eww-cava.conf")
+
+CONFIG = f"""
+[general]
+bars = {BARS}
+framerate = 20
+
+[output]
+method = raw
+channels = mono  # stereo would require an even bar count
+raw_target = /dev/stdout
+data_format = ascii
+ascii_max_range = {len(LEVELS) - 1}
+bar_delimiter = 59
+frame_delimiter = 10
+
+[smoothing]
+noise_reduction = 77
+"""
+
+cava = None
+lock = threading.Lock()
+
+def _die_with_parent():
+    """Child gets SIGTERM if this script dies (even by SIGKILL from eww)."""
+    ctypes.CDLL("libc.so.6", use_errno=True).prctl(1, signal.SIGTERM)  # PR_SET_PDEATHSIG
+
+
+def out(line):
+    sys.stdout.write(line + "\n")
+    sys.stdout.flush()
+
+
+def pump(proc):
+    for frame in proc.stdout:
+        vals = [v for v in frame.strip().split(";") if v]
+        try:
+            out("".join(LEVELS[min(int(v), len(LEVELS) - 1)] for v in vals))
+        except ValueError:
+            continue
+
+
+def start():
+    global cava
+    with lock:
+        if cava is None or cava.poll() is not None:
+            cava = subprocess.Popen(["cava", "-p", CONF], stdout=subprocess.PIPE,
+                                    stderr=subprocess.DEVNULL, text=True, preexec_fn=_die_with_parent)
+            threading.Thread(target=pump, args=(cava,), daemon=True).start()
+
+
+def stop():
+    global cava
+    with lock:
+        if cava is not None and cava.poll() is None:
+            cava.terminate()
+            cava.wait(timeout=2)
+        cava = None
+    out("")
+
+
+def main():
+    with open(CONF, "w") as f:
+        f.write(CONFIG)
+    out("")
+    follow = subprocess.Popen(["playerctl", "--follow", "status"], stdout=subprocess.PIPE,
+                              stderr=subprocess.DEVNULL, text=True, preexec_fn=_die_with_parent)
+    try:
+        for line in follow.stdout:
+            start() if line.strip() == "Playing" else stop()
+    finally:
+        stop()
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except (BrokenPipeError, KeyboardInterrupt):
+        pass

@@ -1,124 +1,52 @@
 #!/usr/bin/env bash
-# Hyprland Battery & Power Profile Menu (ASCII / Rofi)
+# Battery popup (click on waybar BAT:/CHG:). Header = level + state + time;
+# power profiles are listed directly (current one marked), plus diagnostics.
 
-# ========================
-# Config Section
-# ========================
-THEME_DIR="$HOME/.config/rofi/themes"
-THEME_STYLE='style-1.rasi'
-THEME="$THEME_DIR/$THEME_STYLE"
+THEME="$HOME/.config/rofi/themes/popup.rasi"
+BAR="$HOME/.config/waybar/scripts/braille_bar.sh"
+PROFILES=(power-saver balanced performance)
 
-# ========================
-# Battery Info
-# ========================
-get_battery_info() {
-  battery_path=$(upower -e | grep battery | head -1)
-  battery_info=$(upower -i "$battery_path")
-  
-  percentage=$(echo "$battery_info" | grep percentage | awk '{print $2}' | tr -d '%')
-  status=$(echo "$battery_info" | grep state | awk '{print $2}')
-  time_remaining=$(echo "$battery_info" | grep 'time to empty' | awk '{print $4" "$5}')
-  
-  [ -z "$time_remaining" ] && time_remaining="Fully Charged"
-}
+shopt -s nullglob
+bats=(/sys/class/power_supply/BAT*)
+b=${bats[0]}
+cap=$(cat "$b/capacity" 2>/dev/null || echo 0)
+status=$(cat "$b/status" 2>/dev/null || echo Unknown)
 
+# time to empty / to full from the kernel counters (charge_* or energy_*)
+left=""
+if [[ -r "$b/charge_now" ]]; then now=$(<"$b/charge_now") full=$(<"$b/charge_full") rate=$(<"$b/current_now")
+elif [[ -r "$b/energy_now" ]]; then now=$(<"$b/energy_now") full=$(<"$b/energy_full") rate=$(<"$b/power_now")
+fi
+if [[ -n "$rate" ]] && (( rate > 0 )); then
+	case "$status" in
+		Discharging) mins=$(( now * 60 / rate )); left="$((mins / 60))h$(printf "%02d" $((mins % 60)))m" ;;
+		Charging)    mins=$(( (full - now) * 60 / rate )); left="$((mins / 60))h$(printf "%02d" $((mins % 60)))m" ;;
+	esac
+fi
+[[ "$status" == "Full" || "$status" == "Not charging" ]] && left="full"
 
-# ========================
-# Power Profile Functions
-# ========================
-get_power_profile() {
-  if command -v powerprofilesctl &>/dev/null; then
-    powerprofilesctl get
-  else
-    echo "unavailable"
-  fi
-}
+cur_profile=$(powerprofilesctl get 2>/dev/null)
+rows=() active=""
+for i in "${!PROFILES[@]}"; do
+	rows+=("[PROFILE] ${PROFILES[$i]}")
+	[[ "${PROFILES[$i]}" == "$cur_profile" ]] && active=$i
+done
+rows+=("[DIAG]    powertop" "[HEALTH]  battery health")
 
-set_power_profile() {
-  if command -v powerprofilesctl &>/dev/null; then
-    powerprofilesctl set "$1"
-    notify-send -a "Power Manager" "Power Profile Changed" "Set to: $1"
-  else
-    notify-send -a "Power Manager" "Error" "Power Profile Daemon not installed!"
-  fi
-}
+args=()
+[[ -n "$active" ]] && args=(-a "$active" -selected-row "$active")
+mesg="$(bash "$BAR" "$cap" 100)  ${status,,}${left:+ · $left}"
 
-# ========================
-# Update UI Elements
-# ========================
-update_ui_elements() {
-  battery_percent="${percentage}"
-  bar=$("$battery_percent")
+choice=$(printf '%s\n' "${rows[@]}" | rofi -dmenu -theme "$THEME" \
+	-theme-str 'textbox-prompt-colon {str: "[BAT]";}' \
+	-p "${cap}%" -mesg "$mesg" "${args[@]}" -format i)
 
-  if [[ "$status" == "charging" ]]; then
-    battery_status="[BAT] Charging: ${battery_percent}% $bar"
-  else
-    battery_status="${battery_percent}% $bar"
-  fi
-
-  current_profile=$(get_power_profile)
-  case "$current_profile" in
-    "power-saver") profile_status="[PROFILE] power-saver";;
-    "balanced") profile_status="[PROFILE] balanced";;
-    "performance") profile_status="[PROFILE] performance";;
-    *) profile_status="[PROFILE] unknown";;
-  esac
-
-  prompt="$battery_status"
-
-  options=(
-    "[BAT] Status"
-    "$profile_status"
-    "[DIAG] Power Diagnostics"
-    "[HEALTH] Battery Health"
-  )
-}
-
-# ========================
-# Rofi Menu
-# ========================
-show_menu() {
-  rofi -theme "$THEME" \
-    -theme-str "window {width: 400px;}" \
-    -theme-str "listview {columns: 1; lines: 4;}" \
-    -theme-str 'textbox-prompt-colon {str: "[BAT]";}' \
-    -dmenu \
-    -p "$prompt" \
-    -mesg "[Time remaining: $time_remaining]" \
-    <<< "$(printf "%s\n" "${options[@]}")"
-}
-
-# ========================
-# Main Execution
-# ========================
-get_battery_info
-update_ui_elements
-
-case $(show_menu) in
-  "${options[0]}")
-    notify-send -a "Battery" "Battery Status" \
-      "Percentage: ${battery_percent}%\nState: ${status}\nTime remaining: ${time_remaining}"
-    ;;
-
-  "${options[1]}")
-    selected_profile=$(printf "%s\n" \
-      "[power-saver] Power Saver" \
-      "[balanced] Balanced" \
-      "[performance] Performance" | \
-      rofi -dmenu -p "Select Power Profile" -theme "$THEME")
-
-    case "$selected_profile" in
-      *power-saver*) set_power_profile power-saver ;;
-      *balanced*) set_power_profile balanced ;;
-      *performance*) set_power_profile performance ;;
-    esac
-    ;;
-
-  "${options[2]}")
-    kitty -e sudo powertop
-    ;;
-
-  "${options[3]}")
-    notify-send -a "Battery" "Health" "$(upower -i $(upower -e | grep battery | head -1) | grep -E 'model|serial|cycle|capacity')"
-    ;;
-esac
+[[ -z "$choice" ]] && exit 0
+if (( choice < ${#PROFILES[@]} )); then
+	powerprofilesctl set "${PROFILES[$choice]}" &&
+		notify-send -a "Power Manager" "[PROFILE] ${PROFILES[$choice]}"
+elif (( choice == ${#PROFILES[@]} )); then
+	kitty -e sudo powertop
+else
+	notify-send -a "Battery" "[HEALTH]" "$(upower -i "$(upower -e | grep battery | head -1)" | grep -E 'model|capacity|cycle|energy-full')"
+fi

@@ -122,20 +122,28 @@ element-text {
     text-color: inherit;
 }
 
-element selected {
-    background-color: @selected;
-    text-color: @background;
-    border: 0px;
-    border-color: @primary;
-}
-
-
-element active {
+/* selection = same pairing as waybar active workspace / swaync hover */
+element selected.normal {
     background-color: @primary;
     text-color: @on-primary;
 }
 
-element urgent {
+element normal.active {
+    background-color: @background;
+    text-color: @tertiary;
+}
+
+element selected.active {
+    background-color: @tertiary;
+    text-color: @on-tertiary;
+}
+
+element normal.urgent {
+    background-color: @background;
+    text-color: @urgent;
+}
+
+element selected.urgent {
     background-color: @urgent;
     text-color: @on-error;
 }

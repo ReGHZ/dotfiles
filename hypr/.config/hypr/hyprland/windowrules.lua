@@ -4,7 +4,7 @@
 
 -- Remove the weird pop-up behavior in VSCode
 hl.window_rule({ match = { title = "^$", class = "^$" }, stay_focused = true })
-hl.window_rule({ match = { class = "^(code)$" }, opacity = "0.8 0.8" })
+hl.window_rule({ match = { class = "^(com.microsoft.VSCode)$" }, opacity = "0.8 0.8" })
 
 -- Make file picker windows floating
 hl.window_rule({
@@ -37,6 +37,9 @@ hl.window_rule({ match = { class = "^(thunar)$" }, float = true, center = true, 
 -- Blur swaync layers
 hl.layer_rule({ match = { namespace = "swaync-control-center" }, blur = true, ignore_alpha = 0.5 })
 hl.layer_rule({ match = { namespace = "swaync-notification-window" }, blur = true, ignore_alpha = 0.5 })
+
+-- Blur behind the eww side panel (panel bg is ~55% alpha; transparent margins stay unblurred)
+hl.layer_rule({ match = { namespace = "eww-sysinfo" }, blur = true, ignore_alpha = 0.3 })
 
 -- Disable borders for swaync window (kalau swaync muncul sebagai window, bukan layer)
 hl.window_rule({ match = { class = "^(swaync)$" }, border_size = 0 })

@@ -34,19 +34,21 @@ hl.bind(mainMod .. " + M", hl.dsp.exec_cmd("~/.config/rofi/scripts/powermenu.sh"
 hl.bind(mainMod .. " + P", hl.dsp.window.pseudo())
 hl.bind(mainMod .. " + J", hl.dsp.layout("togglesplit")) -- dwindle only
 hl.bind(mainMod .. " + R", hl.dsp.exec_cmd("~/.config/waybar/scripts/launch.sh"))
+-- Hide/show the eww side panel on empty workspaces (clean wallpaper view)
+hl.bind(mainMod .. " + W", hl.dsp.exec_cmd("~/.local/bin/eww-panel-toggle"))
 -- Lock screen
-hl.bind(mainMod .. " + L", hl.dsp.exec_cmd("hyprlock"))
+hl.bind(mainMod .. " + L", hl.dsp.exec_cmd("pidof hyprlock || hyprlock"))
 
 -- Rescue: force monitor back on if the screen ever appears stuck black.
--- locked = true so it still fires while hyprlock is active.
-hl.bind(mainMod .. " + SHIFT + P", hl.dsp.exec_cmd("hyprctl dispatch dpms on"), { locked = true })
+-- locked = true so it still fires while the screen is locked.
+hl.bind(mainMod .. " + SHIFT + P", hl.dsp.dpms({ action = "on" }), { locked = true })
 
 -- Screenshot
 hl.bind(mainMod .. " + Print", hl.dsp.exec_cmd("~/.config/rofi/scripts/screenshot.sh"))
 hl.bind("Print", hl.dsp.exec_cmd("~/.config/rofi/scripts/screenshot.sh \"[AREA] Select Area\""))
 hl.bind("SHIFT + Print", hl.dsp.exec_cmd("~/.config/rofi/scripts/screenshot.sh \"[FULL] Fullscreen\""))
 hl.bind("CTRL + Print", hl.dsp.exec_cmd("~/.config/rofi/scripts/screenshot.sh \"[ACTIVE] Active Window\""))
-hl.bind("ALT + Print", hl.dsp.exec_cmd("~/.config/rofi/scripts/screenshot.sh \"Window Picker\""))
+hl.bind("ALT + Print", hl.dsp.exec_cmd("~/.config/rofi/scripts/screenshot.sh \"[PICK] Window Picker\""))
 
 -- Move focus with mainMod + arrow keys
 hl.bind(mainMod .. " + left", hl.dsp.focus({ direction = "l" }))

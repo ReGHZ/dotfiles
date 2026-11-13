@@ -1,30 +1,121 @@
+// Colors come ONLY from matugen (colors.scss, regenerated per wallpaper).
 @import './colors.scss';
+
 * {
   all: unset;
-  padding: 2px;
-  font-family: "JetBrainsMono Nerd Font";
-  color: $on_background;
-  text-shadow: 1px 1px 3px $background, -1px -1px 3px $background, 0px 0px 6px $background;
+  font-family: "JetBrainsMono Nerd Font", monospace;
+  font-size: 13px;
+  color: $on_surface;
+}
+
+// the pane: wallpaper stays visible, just darkened (+ Hyprland layer blur)
+.panel {
+  margin: 9px;
+  padding: 18px 18px 14px 18px;
+  background-color: rgba($surface, 0.6);
+  border: 1px solid $outline_variant;
+}
+
+.quote {
+  font-family: "AR PL New Sung", serif;
+  font-size: 22px;
+  font-weight: bold;
+  color: $primary;
+  margin: 14px 0 6px 0;
+}
+
+// ---------- sections ----------
+.block {
+  margin-top: 14px;
+}
+
+.section {
+  margin-bottom: 4px;
+}
+
+.section-title {
+  font-weight: bold;
+  color: $primary;
+  margin-right: 8px;
+}
+
+.rule {
+  min-height: 1px;
+  background-color: $outline_variant;
+}
+
+// ---------- rows ----------
+.row {
+  padding: 0;
+}
+
+.key {
+  font-weight: bold;
+  color: $primary;
+}
+
+.val {
+  color: $on_surface;
+}
+
+.dim {
+  color: $on_surface_variant;
+}
+
+.gap {
+  margin-left: 12px;
+}
+
+
+// ---------- workspace map ----------
+.ws {
+  padding: 1px 0;
+}
+
+.ws:hover {
+  background-color: $surface_container_high;
+}
+
+.ws.active label {
+  color: $primary;
+}
+
+// ---------- media ----------
+.media-title {
+  font-weight: bold;
+  padding: 1px 0;
+}
+
+.spectrum {
+  color: $primary;
+  margin: 6px 0 2px 0;
+}
+
+.media-buttons {
+  margin-top: 6px;
+}
+
+.btn {
+  padding: 1px 8px;
+  border: 1px solid $outline_variant;
+}
+
+.btn label {
+  color: $primary;
+}
+
+.btn:hover {
+  background-color: $primary;
+  border-color: $primary;
+}
+
+.btn:hover label {
+  color: $on_primary;
 }
 
 .nameinfo {
   font-weight: bold;
-  font-size: 20px;
+  font-size: 14px;
+  color: $on_surface_variant;
+  margin-top: 8px;
 }
-
-.varlabel {
-  font-weight: bold;
-  color: $primary;
-}
-
-.workspace-name {
-  font-family: "UDEV Gothic HS";
-  font-size: 40px;
-  font-weight: bold;
-  color: $primary;
-}
-
-.workspace-box {
-  padding: 50px;
-}
-

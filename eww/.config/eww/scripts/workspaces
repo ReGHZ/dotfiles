@@ -1,0 +1,73 @@
+#!/usr/bin/env python3
+"""eww deflisten: workspace map, event-driven via Hyprland's socket2.
+
+Emits a JSON list: [{"id": 1, "active": false, "apps": "kitty · librewolf"}, ...]
+Only workspaces that exist (have windows) plus the active one are listed.
+"""
+import json
+import os
+import select
+import socket
+import subprocess
+import sys
+import time
+
+EVENTS = (b"workspace", b"focusedmon", b"openwindow", b"closewindow",
+          b"movewindow", b"createworkspace", b"destroyworkspace")
+
+
+def hypr(*args):
+    res = subprocess.run(["hyprctl", "-j", *args], capture_output=True, text=True, timeout=3)
+    return json.loads(res.stdout or "null")
+
+
+def snapshot():
+    active = (hypr("activeworkspace") or {}).get("id")
+    apps = {}
+    for c in hypr("clients") or []:
+        ws = c.get("workspace", {}).get("id", -1)
+        if ws is None or ws < 1:  # skip special/scratchpad workspaces
+            continue
+        name = (c.get("class") or c.get("initialClass") or "?").split(".")[-1].lower()
+        if name not in apps.setdefault(ws, []):
+            apps[ws].append(name)
+    ids = sorted(set(apps) | ({active} if active and active > 0 else set()))
+    return [{"id": i, "active": i == active, "apps": " · ".join(apps.get(i, [])) or "-"} for i in ids]
+
+
+def emit():
+    try:
+        sys.stdout.write(json.dumps(snapshot(), ensure_ascii=False) + "\n")
+        sys.stdout.flush()
+    except (subprocess.SubprocessError, json.JSONDecodeError):
+        pass
+
+
+def main():
+    path = os.path.join(os.environ["XDG_RUNTIME_DIR"], "hypr",
+                        os.environ["HYPRLAND_INSTANCE_SIGNATURE"], ".socket2.sock")
+    sock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+    sock.connect(path)
+    emit()
+    buf, dirty = b"", False
+    while True:
+        # debounce bursts of events (e.g. opening a window fires several)
+        ready, _, _ = select.select([sock], [], [], 0.15 if dirty else None)
+        if not ready:
+            emit()
+            dirty = False
+            continue
+        chunk = sock.recv(4096)
+        if not chunk:
+            break
+        buf += chunk
+        *lines, buf = buf.split(b"\n")
+        if any(line.split(b">>", 1)[0] in EVENTS for line in lines):
+            dirty = True
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except (BrokenPipeError, KeyboardInterrupt):
+        pass

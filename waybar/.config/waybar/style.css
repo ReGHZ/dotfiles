@@ -140,10 +140,7 @@ window#waybar {
   animation: blink 0.5s linear infinite alternate;
 }
 
-#custom-battery.charging {
-  color: @on_surface;
-  background-color: alpha(@on_surface_variant, 0.1);
-}
+/* charging is shown by the CHG: label, no background block */
 
 /* Brightness & Volume: warning = kuning terang, critical = merah terang, TIDAK berkedip */
 #custom-brightness.warning,

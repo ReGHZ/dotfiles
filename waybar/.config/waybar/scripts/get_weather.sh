@@ -25,16 +25,16 @@ location=${location// /+}
 condition_label() {
     local cond="${1,,}"
     case "$cond" in
-        *thunder*|*storm*)       echo "[storm]" ;;
-        *sleet*)                 echo "[sleet]" ;;
-        *shower*)                echo "[shower]" ;;
-        *drizzle*|*rain*)        echo "[rain]" ;;
-        *snow*|*blizzard*)       echo "[snow]" ;;
-        *mist*|*fog*|*haze*)     echo "[mist]" ;;
-        *overcast*|*very*cloud*) echo "[cloud]" ;;
-        *partly*|*cloudy*)       echo "[cloudy]" ;;
-        *clear*|*sunny*)         echo "[sun]" ;;
-        *)                       echo "[${cond:0:8}]" ;;
+        *thunder*|*storm*)       echo "storm" ;;
+        *sleet*)                 echo "sleet" ;;
+        *shower*)                echo "shower" ;;
+        *drizzle*|*rain*)        echo "rain" ;;
+        *snow*|*blizzard*)       echo "snow" ;;
+        *mist*|*fog*|*haze*)     echo "mist" ;;
+        *overcast*|*very*cloud*) echo "cloud" ;;
+        *partly*|*cloudy*)       echo "cloudy" ;;
+        *clear*|*sunny*)         echo "sun" ;;
+        *)                       echo "${cond:0:8}" ;;
     esac
 }
 
@@ -48,7 +48,7 @@ if [[ -z "$raw" || "$raw" =~ (ERROR|Sorry|Unknown|requests|capacity|datasource|p
     if [[ -f "$FALLBACK_CACHE" ]]; then
         cat "$FALLBACK_CACHE"
     else
-        echo '{"text":"[off] No connection","tooltip":"Weather unavailable"}'
+        echo '{"text":"WTH: off","tooltip":"Weather unavailable"}'
     fi
     exit 0
 fi
@@ -62,7 +62,7 @@ if [[ -z "$condition" || -z "$temp" ]]; then
 fi
 
 label=$(condition_label "$condition")
-text="$label $temp"
+text="WTH: $label $temp"
 
 city="${location/+/ }"
 tooltip="$city: $condition $temp\nFeels like $feels | Humidity $humidity\nWind $wind | UV $uv"

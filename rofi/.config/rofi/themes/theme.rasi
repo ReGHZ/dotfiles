@@ -1,248 +1,167 @@
-@theme "~/.config/rofi/themes/rofi-colors.rasi" 
+/*
+ * Launcher (Super+D / waybar launcher) — same language as style-1:
+ * bracketed prompt, tight spacing, 1px outline, no rounding, no zebra rows.
+ * Colors only from matugen (rofi-colors.rasi).
+ */
 
-/*****----- Configuration -----*****/
+@theme  "~/.config/rofi/themes/rofi-colors.rasi"
+
 configuration {
-	modi:                       "drun,run,filebrowser,window";
-    show-icons:                 false;
-    display-drun:               " ";
-    display-run:                " ";
-    display-filebrowser:        " ";
-    display-window:             " ";
-	drun-display-format:        "{name} [<span weight='light' size='small'><i>({generic})</i></span>]";
-	window-format:              "{w} · {c} · {t}";
+    modi:                 "drun,run,filebrowser,window";
+    show-icons:           false;
+    display-drun:         "[ APPS ]";
+    display-run:          "[ CMD ]";
+    display-filebrowser:  "[ FILES ]";
+    display-window:       "[ WIN ]";
+    drun-display-format:  "{name}[  <span fgalpha='55%' size='small'>{generic}</span>]";
+    window-format:        "{c}  <span fgalpha='55%' size='small'>{t}</span>";
 }
 
-/*****----- Global Properties -----*****/
+@import "~/.config/rofi/shared/fonts.rasi"
+
 * {
-    font:                        "JetBrainsMono Nerd Font 10";
-    background-colour:           @surface;
-    foreground-colour:           @on-surface;
-    border-colour:               @outline;
-    handle-colour:               @outline;
-    alternate-background:        @surface-container;
-    normal-background:           transparent;
-    normal-foreground:           @on-surface;
-    alternate-normal-background: @surface-container-low;
-    alternate-normal-foreground: @on-surface;
-    selected-normal-background:  @primary-container;
-    selected-normal-foreground:  @on-primary-container;
-    active-background:           transparent;
-    active-foreground:           @tertiary;
-    alternate-active-background: @surface-container-low;
-    alternate-active-foreground: @tertiary;
-    selected-active-background:  @tertiary-container;
-    selected-active-foreground:  @on-tertiary-container;
-    urgent-background:           transparent;
-    urgent-foreground:           @error;
-    alternate-urgent-background: @surface-container-low;
-    alternate-urgent-foreground: @error;
-    selected-urgent-background:  @error-container;
-    selected-urgent-foreground:  @on-error-container;
+    background:   @surface;
+    foreground:   @on-surface;
+    border-color: @outline-variant;
 }
 
 /*****----- Main Window -----*****/
 window {
-    transparency: "real";
-    location: center;
-    anchor: center;
-    fullscreen: false;
-    width: 600px;
-    x-offset: 0px;
-    y-offset: 0px;
-    enabled: true;
-    margin: 0px;
-    padding: 0px;
-    border: 1px;
-    border-radius: 0px;
-    border-color: @border-colour;
-    cursor: "default";
-    background-color: @background-colour;
+    transparency:     "real";
+    location:         center;
+    anchor:           center;
+    fullscreen:       false;
+    width:            520px;
+    padding:          0px;
+    border:           1px;
+    border-radius:    0px;
+    border-color:     @border-color;
+    background-color: @background;
+    cursor:           "default";
 }
 
-/*****----- Main Box -----*****/
 mainbox {
-    enabled: true;
-    spacing: 10px;
-    margin: 0px;
-    padding: 40px;
-    border: 0px solid;
-    border-radius: 0px;
-    border-color: @border-colour;
+    spacing:          4px;
+    padding:          4px;
     background-color: transparent;
-    children: [ "inputbar", "message", "listview", "mode-switcher" ];
+    children:         [ "inputbar", "message", "listview", "mode-switcher" ];
 }
 
-/*****----- Inputbar -----*****/
+/*****----- Input -----*****/
 inputbar {
-    enabled: true;
-    spacing: 10px;
-    margin: 0px;
-    padding: 10px 5px;
-    border: 0px 0px 1px 0px;
-    border-radius: 0px;
-    border-color: @border-colour;
-    background-color: @background-colour;
-    text-color: @foreground-colour;
-    children: [ "entry" ];
+    spacing:          4px;
+    padding:          2px 0px;
+    background-color: transparent;
+    text-color:       @foreground;
+    children:         [ "textbox-prompt-colon", "entry" ];
 }
 
-prompt {
-    enabled: true;
-    background-color: inherit;
-    text-color: inherit;
-}
 textbox-prompt-colon {
-    enabled: true;
-    expand: false;
-    str: ">";
-    background-color: inherit;
-    text-color: inherit;
+    expand:           false;
+    str:              "[RUN]";
+    padding:          0px 8px;
+    background-color: transparent;
+    text-color:       @primary;
 }
+
 entry {
-    enabled: true;
-    background-color: inherit;
-    text-color: inherit;
-    cursor: text;
-    placeholder: "search...";
-    placeholder-color: inherit;
+    background-color:  transparent;
+    text-color:        @foreground;
+    cursor:            text;
+    placeholder:       "";
 }
 
-/*****----- Listview -----*****/
+/*****----- List -----*****/
 listview {
-    enabled: true;
-    columns: 1;
-    lines: 10;
-    cycle: true;
-    dynamic: true;
-    scrollbar: false;
-    layout: vertical;
-    spacing: 2px;
-    margin: 0px;
-    padding: 0px;
-    border: 0px;
-    border-radius: 0px;
-    border-color: @border-colour;
+    columns:          1;
+    lines:            10;
+    cycle:            true;
+    dynamic:          true;
+    scrollbar:        false;
+    layout:           vertical;
+    spacing:          2px;
+    padding:          0px;
+    border:           1px;
+    border-color:     @border-color;
     background-color: transparent;
-    text-color: @foreground-colour;
-    cursor: "default";
-}
-scrollbar {
-    handle-width: 1px;
-    handle-color: @handle-colour;
-    border-radius: 0px;
-    background-color: @alternate-background;
+    cursor:           "default";
 }
 
-/*****----- Elements -----*****/
 element {
-    enabled: true;
-    padding: 2px 8px;
-    background-color: transparent;
-    text-color: @foreground-colour;
-    margin: 0px 0px 2px 0px;
+    padding:          2px 8px;
+    border-radius:    0px;
+    background-color: @background;
+    text-color:       @primary;
+    cursor:           pointer;
 }
-element normal.normal {
-    background-color: var(normal-background);
-    text-color: var(normal-foreground);
-}
-element normal.urgent {
-    background-color: var(urgent-background);
-    text-color: var(urgent-foreground);
-}
-element normal.active {
-    background-color: var(active-background);
-    text-color: var(active-foreground);
-}
-element selected.normal {
-    background-color: var(selected-normal-background);
-    text-color: var(selected-normal-foreground);
-}
-element selected.urgent {
-    background-color: var(selected-urgent-background);
-    text-color: var(selected-urgent-foreground);
-}
-element selected.active {
-    background-color: var(selected-active-background);
-    text-color: var(selected-active-foreground);
-}
-element alternate.normal {
-    background-color: var(alternate-normal-background);
-    text-color: var(alternate-normal-foreground);
-}
-element alternate.urgent {
-    background-color: var(alternate-urgent-background);
-    text-color: var(alternate-urgent-foreground);
-}
-element alternate.active {
-    background-color: var(alternate-active-background);
-    text-color: var(alternate-active-foreground);
-}
-element-icon {
-    background-color: transparent;
-    text-color: inherit;
-    size: 24px;
-    cursor: inherit;
-}
+
 element-text {
     background-color: inherit;
-    text-color: inherit;
+    text-color:       inherit;
+    cursor:           inherit;
 }
 
-/*****----- Mode Switcher -----*****/
+element selected.normal {
+    background-color: @primary;
+    text-color:       @on-primary;
+}
+
+element normal.active {
+    background-color: @background;
+    text-color:       @tertiary;
+}
+
+element selected.active {
+    background-color: @tertiary;
+    text-color:       @on-tertiary;
+}
+
+element normal.urgent {
+    background-color: @background;
+    text-color:       @error;
+}
+
+element selected.urgent {
+    background-color: @error;
+    text-color:       @on-error;
+}
+
+/*****----- Mode tabs -----*****/
 mode-switcher {
-    enabled: true;
-    spacing: 0px;
-    margin: 0px;
-    padding: 0px;
-    border: 0px solid;
-    border-radius: 0px;
-    border-color: @border-colour;
+    spacing:          4px;
     background-color: transparent;
-    text-color: @foreground-colour;
-}
-button {
-    padding: 5px;
-    border: 0px solid;
-    border-radius: 0px;
-    border-color: @border-colour;
-    background-color: @background-colour;
-    text-color: inherit;
-    cursor: pointer;
-}
-button selected {
-    background-color: var(selected-normal-background);
-    text-color: var(selected-normal-foreground);
 }
 
-/*****----- Message -----*****/
+button {
+    padding:          2px 0px;
+    border:           1px;
+    border-radius:    0px;
+    border-color:     @border-color;
+    background-color: @background;
+    text-color:       @on-surface-variant;
+    cursor:           pointer;
+}
+
+button selected {
+    border-color:     @primary;
+    background-color: @primary;
+    text-color:       @on-primary;
+}
+
+/*****----- Messages -----*****/
 message {
-    enabled: true;
-    margin: 0px;
-    padding: 4px;
-    border: 0px;
-    border-radius: 0px;
-    background-color: @background-colour;
-    text-color: @foreground-colour;
+    padding:          4px 8px;
+    background-color: @background;
 }
+
 textbox {
-    padding: 5px;
-    border: 0px solid;
-    border-radius: 0px;
-    border-color: @border-colour;
-    background-color: @background-colour;
-    text-color: @border-colour;
-    vertical-align: 0.5;
-    horizontal-align: 0.0;
-    highlight: none;
-    placeholder-color: @foreground-colour;
-    blink: true;
-    markup: true;
+    background-color: @background;
+    text-color:       @primary;
+    markup:           true;
 }
+
 error-message {
-    padding: 30px;
-    border: 0px solid;
-    border-radius: 0px;
-    border-color: @border-colour;
-    background-color: @background-colour;
-    text-color: @foreground-colour;
+    padding:          8px;
+    background-color: @background;
+    text-color:       @error;
 }

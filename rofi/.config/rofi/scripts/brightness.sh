@@ -1,84 +1,25 @@
 #!/usr/bin/env bash
-# Hyprland Brightness Control (ASCII Style, brightnessctl)
+# Brightness popup (click on waybar BRI:). Pick a level directly; the level
+# closest to the current brightness is marked. Scroll on the module = 1% steps.
 
-# ========================
-# Config Section
-# ========================
-THEME_DIR="$HOME/.config/rofi/themes"
-THEME_STYLE='style-1.rasi'
-THEME="$THEME_DIR/$THEME_STYLE"
+THEME="$HOME/.config/rofi/themes/popup.rasi"
+BAR="$HOME/.config/waybar/scripts/braille_bar.sh"
+LEVELS=(10 30 50 70 100)
 
-# ========================
-# Brightness Info
-# ========================
-get_brightness_info() {
-  backlight_device=$(brightnessctl --list | grep backlight | head -n1 | cut -d"'" -f2)
-  current_brightness=$(brightnessctl get)
-  max_brightness=$(brightnessctl max)
-  percentage=$(( (current_brightness * 100) / max_brightness ))
+cur=$(( $(brightnessctl get) * 100 / $(brightnessctl max) ))
 
-  # Level kategori (ASCII style)
-  if [[ $percentage -le 29 ]]; then
-    level="Low"
-  elif [[ $percentage -le 49 ]]; then
-    level="Optimal"
-  elif [[ $percentage -le 60 ]]; then
-    level="High"
-  else
-    level="Peak"
-  fi
-}
+rows=() active=0 best=999
+for i in "${!LEVELS[@]}"; do
+	l=${LEVELS[$i]}
+	rows+=("$(bash "$BAR" "$l" 100) $(printf '%4s' "$l%")")
+	d=$(( l > cur ? l - cur : cur - l ))
+	(( d < best )) && best=$d active=$i
+done
 
-# ========================
-# UI Elements
-# ========================
-update_ui() {
-  prompt="${percentage}% "
-  mesg="[Device: ${backlight_device##*/} | Level: $level]"
-  options=(
-    "[UP]   Increase"
-    "[OPT]  Optimal"
-    "[DOWN] Decrease"
-  )
-}
+choice=$(printf '%s\n' "${rows[@]}" | rofi -dmenu -theme "$THEME" \
+	-theme-str 'textbox-prompt-colon {str: "[BRI]";}' \
+	-p "${cur}%" -a "$active" -selected-row "$active" -format i)
 
-# ========================
-# Brightness Operations
-# ========================
-adjust_brightness() {
-  case $1 in
-    up) brightnessctl -q set 5%+ ;;
-    down) brightnessctl -q set 5%- ;;
-    set) brightnessctl -q set "$2" ;;
-  esac
-
-  # Update nilai setelah perubahan
-  get_brightness_info
-  notify-send -a "Brightness" "[BRI] ${percentage}%" -h int:value:${percentage} -t 1000
-}
-
-# ========================
-# Rofi Interface
-# ========================
-show_menu() {
-  rofi -theme "$THEME" \
-    -theme-str "window {width: 400px;}" \
-    -theme-str "listview {columns: 1; lines: 3;}" \
-    -theme-str 'textbox-prompt-colon {str: "[BRI]";}' \
-    -dmenu \
-    -p "$prompt" \
-    -mesg "$mesg" \
-    <<< "$(printf "%s\n" "${options[@]}")"
-}
-
-# ========================
-# Main Execution
-# ========================
-get_brightness_info
-update_ui
-
-case $(show_menu) in
-  *"[UP]"*)   adjust_brightness up ;;
-  *"[OPT]"*)  adjust_brightness set 40% ;;
-  *"[DOWN]"*) adjust_brightness down ;;
-esac
+[[ -z "$choice" ]] && exit 0
+brightnessctl -q set "${LEVELS[$choice]}%"
+pkill -RTMIN+9 waybar

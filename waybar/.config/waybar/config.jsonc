@@ -8,7 +8,6 @@
     "clock",
     "hyprland/workspaces",
     "network",
-    "custom/bluetooth",
     "custom/pacman"
   ],
   "modules-center": ["custom/weather","custom/media"],
@@ -25,7 +24,7 @@
   },
 
   "custom/power-manager": {
-    "format":"[PWR]",
+    "format":"PWR",
     "tooltip": false,
     "on-click": "bash ~/.config/rofi/scripts/powermenu.sh"
   },
@@ -58,9 +57,9 @@
 
   "network": {
     "interval": 5,
-    "format-wifi": "[WIFI {icon}] {essid}",
-    "format-ethernet": "[ETH {icon}] Ethernet",
-    "format-disconnected": "[OFF {icon}] Offline",
+    "format-wifi": "NET: {essid} {icon}",
+    "format-ethernet": "NET: eth",
+    "format-disconnected": "NET: off",
     "tooltip-format": "[{ifname}]\nIP: {ipaddr}/{cidr}",
     "on-click": "kitty --title nmtui -e nmtui",
     "format-icons": {
@@ -78,7 +77,7 @@
   
   
   "custom/pacman": {
-    "format": "[PKG] {}",
+    "format": "PKG: {}",
     "exec": "bash -c 'count=$(checkupdates | wc -l); [[ $count -gt 0 ]] && echo $count || echo \"\"'",
     "on-click": "kitty --title 'pacman' sudo pacman -Syu",
     "interval": 3600,
@@ -111,14 +110,14 @@
     "tooltip": false,
     "format": "{icon}",
   "format-icons": {
-    "notification": "[*]",
-    "none": "[ ]",
-    "dnd-notification": "[DND*]",
-    "dnd-none": "[DND]",
-    "inhibited-notification": "[MUTED*]",
-    "inhibited-none": "[MUTED]",
-    "dnd-inhibited-notification": "[DND-MUTED*]",
-    "dnd-inhibited-none": "[DND-MUTED]"
+    "notification": "NOTI*",
+    "none": "NOTI",
+    "dnd-notification": "DND*",
+    "dnd-none": "DND",
+    "inhibited-notification": "MUTED*",
+    "inhibited-none": "MUTED",
+    "dnd-inhibited-notification": "DND-MUTED*",
+    "dnd-inhibited-none": "DND-MUTED"
   },
   "return-type": "json",
   "exec-if": "which swaync-client",

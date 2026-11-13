@@ -1,0 +1,21 @@
+/*
+ * Dropdown popups opened from waybar modules (BRI / VOL / BAT / PWR).
+ * Same look as style-1, but anchored under the bar near the clicked module
+ * instead of the screen center. Default = top-right (right-side modules);
+ * powermenu overrides location to northwest.
+ */
+@import "~/.config/rofi/themes/style-1.rasi"
+
+window {
+    location: northeast;
+    anchor:   northeast;
+    x-offset: -9px;
+    y-offset: 9px;
+    width:    300px;
+}
+
+listview {
+    lines: 10;   /* max; fixed-height:false shrinks to content */
+    dynamic: true;
+    fixed-height: false;
+}

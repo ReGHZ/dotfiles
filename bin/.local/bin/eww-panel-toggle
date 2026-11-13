@@ -1,0 +1,15 @@
+#!/bin/bash
+# Super+W: hide/show the eww side panel on empty workspaces.
+# togglebar.sh owns the panel; this only flips its flag. The immediate
+# open/close below just avoids waiting for togglebar's next 1s tick.
+
+FLAG="${XDG_RUNTIME_DIR:-/tmp}/eww-panel-hidden"
+empty_ws() { [[ -z "$(hyprctl activewindow -j | jq -r '.class // empty')" ]]; }
+
+if [[ -e "$FLAG" ]]; then
+	rm -f "$FLAG"
+	empty_ws && eww open sysinfo >/dev/null 2>&1
+else
+	touch "$FLAG"
+	eww close sysinfo >/dev/null 2>&1
+fi

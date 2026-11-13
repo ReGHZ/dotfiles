@@ -1,0 +1,55 @@
+/*
+ * Wallpaper picker (Super+? -> ~/.local/bin/walset): thumbnail grid in the
+ * style-1 language — 1px outline, sharp corners, [WALL] prompt, selection =
+ * @primary frame around the thumbnail, current wallpaper = tertiary name.
+ */
+@import "~/.config/rofi/themes/style-1.rasi"
+
+configuration {
+    show-icons: true;
+    scroll-method: 1;   /* continuous: selected row stays with its neighbours, no half-empty last page */
+}
+
+window {
+    width: 856px;
+}
+
+inputbar {
+    children: [ "textbox-prompt-colon", "prompt", "entry" ];
+}
+
+entry {
+    background-color: transparent;
+    text-color:       @foreground;
+    placeholder:      "";
+    cursor:           text;
+}
+
+listview {
+    columns:      4;
+    lines:        3;
+    flow:         horizontal;
+    spacing:      6px;
+    padding:      6px;
+    fixed-height: true;
+}
+
+element {
+    orientation:      vertical;
+    padding:          4px;
+    spacing:          4px;
+    margin:           0px;
+    background-color: @background;
+    text-color:       @on-surface-variant;
+}
+
+element-icon {
+    size:             192px;
+    background-color: transparent;
+}
+
+element-text {
+    horizontal-align: 0.5;
+    background-color: transparent;
+    text-color:       inherit;
+}

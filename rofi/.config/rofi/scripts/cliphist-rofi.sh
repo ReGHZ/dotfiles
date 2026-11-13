@@ -6,15 +6,17 @@
 ROFI_THEME="$HOME/.config/rofi/themes/style-1.rasi"
 
 # Show clipboard history with "Clear All" at the top
-SELECTION=$(printf "󰆴 Clear All\n%s" "$(cliphist list)" | rofi -dmenu -i -p "Clipboard:" -selected-row 1 -theme "$ROFI_THEME")
+CLEAR="[CLEAR] wipe history"
+CLIP=(-theme "$ROFI_THEME" -theme-str 'textbox-prompt-colon {str: "[CLIP]";}')
+SELECTION=$(printf "%s\n%s" "$CLEAR" "$(cliphist list)" | rofi -dmenu -i -p "history" -selected-row 1 "${CLIP[@]}")
 
 # Exit if nothing selected
 [ -z "$SELECTION" ] && exit 0
 
 # If user selects "Clear All", confirm it
-if [[ "$SELECTION" == "󰆴 Clear All" ]]; then
-    CONFIRM=$(printf "No\nYes" | rofi -dmenu -i -p "Are you sure you want to wipe history?" -theme "$ROFI_THEME")
-    [[ "$CONFIRM" == "Yes" ]] && {
+if [[ "$SELECTION" == "$CLEAR" ]]; then
+    CONFIRM=$(printf "[NO]\n[YES]" | rofi -dmenu -i -p "wipe history?" "${CLIP[@]}")
+    [[ "$CONFIRM" == "[YES]" ]] && {
         cliphist wipe
         notify-send "cliphist" "Clipboard history wiped"
     }
@@ -22,18 +24,18 @@ if [[ "$SELECTION" == "󰆴 Clear All" ]]; then
 fi
 
 # Ask what to do with the selected entry
-ACTION=$(printf "Copy\nDelete\nEdit" | rofi -dmenu -i -p "Action for selected:" -theme "$ROFI_THEME")
+ACTION=$(printf "[COPY]\n[DELETE]\n[EDIT]" | rofi -dmenu -i -p "selected" "${CLIP[@]}")
 
 case "$ACTION" in
-  Copy)
+  "[COPY]")
     echo "$SELECTION" | cliphist decode | wl-copy
     notify-send "cliphist" "Copied to clipboard"
     ;;
-  Delete)
+  "[DELETE]")
     echo "$SELECTION" | cliphist delete
     notify-send "cliphist" "Deleted from history"
     ;;
-  Edit)
+  "[EDIT]")
     TMPFILE=$(mktemp)
     echo "$SELECTION" | cliphist decode > "$TMPFILE"
     kitty --class clipboard-edit -e nvim "$TMPFILE"

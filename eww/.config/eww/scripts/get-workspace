@@ -9,7 +9,7 @@ elif [ $workspace_id == 2 ]; then
 elif [ $workspace_id == 3 ]; then
 	echo "「　科学をもって\n自然の理を理解せよ　」"
 elif [ $workspace_id == 4 ]; then
-	echo "「　各々は　己が肉体を制する権利を持つものなり　」"
+	echo "「　各々は　己が肉体を\n制する権利を持つものなり　」"
 elif [ $workspace_id == 5 ]; then
 	echo "「　善に神必要非ず　」"
 elif [ $workspace_id == 6 ]; then
@@ -17,7 +17,7 @@ elif [ $workspace_id == 6 ]; then
 elif [ $workspace_id == 7 ]; then
 	echo "「　己が欲するよう他を接せよ\n他の視点を尊重せよ　」"
 elif [ $workspace_id == 8 ]; then
-	echo "「　他人と　来たるべき未来を考慮せよ　」"
+	echo "「　他人と\n来たるべき未来を考慮せよ　」"
 elif [ $workspace_id == 9 ]; then
 	echo "「　人生一本道に非ず　」"
 elif [ $workspace_id == 10 ]; then

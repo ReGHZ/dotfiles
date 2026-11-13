@@ -13,4 +13,4 @@ else
   class="normal"
 fi
 
-echo "{\"text\": \"Bri: $bar\", \"percentage\": $percent, \"class\": \"$class\"}"
+echo "{\"text\": \"BRI: $bar\", \"percentage\": $percent, \"class\": \"$class\"}"

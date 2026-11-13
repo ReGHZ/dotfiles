@@ -1,223 +1,147 @@
-(defpoll time-poll :interval "10s" "date '+%H.%M %a %b %d'")
-(defpoll uptime-poll :interval "1s" "scripts/uptime")
-(defpoll cpu-bar-0-poll :interval "500ms" "scripts/cpu-bar 0")
-(defpoll cpu-bar-1-poll :interval "500ms" "scripts/cpu-bar 1")
-(defpoll cpu-bar-2-poll :interval "500ms" "scripts/cpu-bar 2")
-(defpoll cpu-bar-3-poll :interval "500ms" "scripts/cpu-bar 3")
-(defpoll cpu-bar-4-poll :interval "500ms" "scripts/cpu-bar 4")
-(defpoll cpu-bar-5-poll :interval "500ms" "scripts/cpu-bar 5")
-(defpoll cpu-bar-6-poll :interval "500ms" "scripts/cpu-bar 6")
-(defpoll cpu-bar-7-poll :interval "500ms" "scripts/cpu-bar 7")
-(defpoll mem-bar-poll :interval "500ms" "scripts/mem-bar ram")
-(defpoll swap-bar-poll :interval "500ms" "scripts/mem-bar swap")
+;; Left system panel — shown by ~/.local/bin/togglebar.sh on empty workspaces
+;; (waybar is off then). Super+W hides/shows it (eww-panel-toggle).
+;; Layout = a table: fixed-width key column, values aligned; sections are
+;; "[ NAME ]" followed by a full-width 1px rule, like a terminal pane split.
+
+;; ---------- data ----------
+(deflisten stats :initial '{"cpu_rows":[],"temp_rows":[],"mem":{},"swap":{},"disk":{},"bat":{"show":false},"net":{},"top":[],"uptime":"","time":""}'
+  "scripts/stats")
+(deflisten workspaces :initial "[]" "scripts/workspaces")
+(deflisten media :initial '{"show":false,"playing":false,"title":"","artist":"","bar":"","time":"","icon":""}'
+  "scripts/media")
+(deflisten spectrum :initial "" "scripts/spectrum")
+
+(defpoll quote-poll :interval "1s" "scripts/get-workspace")
 (defpoll kernel-release-poll :interval "5m" "uname -r")
 (defpoll kernel-name-poll :interval "5m" "uname -s")
-(defpoll name-poll :interval "5m" "h=$(uname -n); u=$(whoami); echo $u @ $h")
-(defpoll core0-temp-poll :interval "10s" "sensors | grep 'Core 0' | awk '{print $3}'")
-(defpoll core1-temp-poll :interval "10s" "sensors | grep 'Core 1' | awk '{print $3}'")
-(defpoll core2-temp-poll :interval "10s" "sensors | grep 'Core 2' | awk '{print $3}'")
-(defpoll core3-temp-poll :interval "10s" "sensors | grep 'Core 3' | awk '{print $3}'")
-(defpoll net-stat-poll :interval "10s" "scripts/network-status connectivity")
-(defpoll net-interface-poll :interval "10s" "scripts/network-status interface")
-(defpoll net-ssid-poll :interval "10s" "scripts/network-status ssid")
-(defpoll get-workspace-poll :interval "1s" "scripts/get-workspace")
+(defpoll name-poll :interval "5m" "echo \"$(whoami) @ $(uname -n)\"")
 
-(defwidget show-workspace-widget []
-	(box	:orientation "h"
-		:halign "center"
-		:spacing 16
-		:space-evenly "false"
-		:class "workspace-box"
-		
-		(label :text get-workspace-poll :class "workspace-name")
-	)
-)
+;; ---------- building blocks ----------
+(defwidget section [title]
+  (box :class "section" :orientation "h" :space-evenly false
+    (label :class "section-title" :text "[ ${title} ]")
+    (box :class "rule" :hexpand true :valign "center")))
 
-(defwidget net-widget []
-	(box	:orientation "h"
-		:halign "center"
-		:space-evenly "false"
-		:spacing 16
+;; KEY:        value
+(defwidget row [k v]
+  (box :class "row" :orientation "h" :space-evenly false
+    (label :class "key" :xalign 0 :width 112 :text "${k}:")
+    (label :class "val" :xalign 0 :text v)))
 
-		
-		(box	:orientation "h"
-			:space-evenly "false"
-			
-			(label :text "NET_STAT: " :class "varlabel")
-			(label :text net-stat-poll)
-		)
+;; KEY:        [⣿⣿⠀⠀⠀⠀⠀⠀]  25%   3.9G/15.5G
+(defwidget meter [k m]
+  (box :class "row" :orientation "h" :space-evenly false
+    (label :class "key" :xalign 0 :width 112 :text "${k}:")
+    (label :class "val" :text {m.bar ?: ""})
+    (label :class "val" :xalign 1 :width 44 :text {m.pct ?: ""})
+    (label :class "dim gap" :xalign 0 :text {m.txt ?: ""})))
 
-		(box	:orientation "h"
-			:space-evenly "false"
-			
-			(label :text "NET_INTERFACE: " :class "varlabel")
-			(label :text net-interface-poll)
-		)
+;; ---------- sections ----------
+(defwidget sys-section []
+  (box :orientation "v" :space-evenly false :class "block"
+    (section :title "SYS")
+    (row :k "NAME" :v kernel-name-poll)
+    (row :k "RELEASE" :v kernel-release-poll)
+    (row :k "CUR_TIMES" :v {stats.time})
+    (row :k "UP_TIMES" :v {stats.uptime})))
 
-		(box	:orientation "h"
-			:space-evenly "false"
-		
-			(label :text "NET_SSID: " :class "varlabel")
-			(label :text net-ssid-poll)
-		)
-	)
-)
+(defwidget cpu-section []
+  (box :orientation "v" :space-evenly false :class "block"
+    (section :title "CPU")
+    (for r in {stats.cpu_rows}
+      (box :class "row" :orientation "h" :space-evenly false :spacing 22
+        (for c in r
+          (box :class "cell" :orientation "h" :space-evenly false :width 174
+            (label :class "key" :xalign 0 :width 56 :text "${c.label}:")
+            (label :class "val" :text {c.bar})
+            (label :class "val" :xalign 1 :width 40 :text {c.pct})))))
+    (for r in {stats.temp_rows}
+      (box :class "row" :orientation "h" :space-evenly false :spacing 22
+        (for t in r
+          (box :class "cell" :orientation "h" :space-evenly false :width 174
+            (label :class "key" :xalign 0 :width 96 :text "${t.label}:")
+            (label :class "val" :text {t.val})))))))
 
-(defwidget uptime-widget []
-	(box	:orientation "h"
-		:halign "center"
-		:space-evenly "false"
-		:spacing 16
-		
-		(box	:orientation "h"
-			:space-evenly "false"
-			
-			(label :text "CUR_TIMES: " :class "varlabel")
-			(label :text time-poll)
-		)
+(defwidget mem-section []
+  (box :orientation "v" :space-evenly false :class "block"
+    (section :title "MEM")
+    (meter :k "MEM" :m {stats.mem})
+    (meter :k "SWAP" :m {stats.swap})
+    (meter :k "DISK" :m {stats.disk})))
 
-		(box	:orientation "h"
-			:space-evenly "false"
-			(label :text "UP_TIMES: " :class "varlabel")
-			(label :text uptime-poll)
-		)
-	)
-)
+(defwidget pwr-section []
+  (box :orientation "v" :space-evenly false :class "block" :visible {stats.bat.show ?: false}
+    (section :title "PWR")
+    (box :class "row" :orientation "h" :space-evenly false
+      (label :class "key" :xalign 0 :width 112 :text "BAT:")
+      (label :class "val" :text {stats.bat.bar ?: ""})
+      (label :class "val" :xalign 1 :width 44 :text {stats.bat.pct ?: ""})
+      (label :class "dim gap" :xalign 0 :text {stats.bat.status ?: ""}))
+    (row :k "DRAW" :v {stats.bat.draw ?: ""})
+    (row :k "TIME_LEFT" :v {stats.bat.left ?: ""})
+    (row :k "PROFILE" :v {stats.bat.profile ?: ""})))
 
-(defwidget mem-bar-widget []
-	(box	:orientation "h"
-		:halign "center"
-		:space-evenly "false"
-		:spacing 16
-	
-		(box	:orientation "h"
-			:space-evenly "false"
-			
-			(label :text "MEM: " :class "varlabel")
-			(label :text mem-bar-poll)
-		)
+(defwidget net-section []
+  (box :orientation "v" :space-evenly false :class "block"
+    (section :title "NET")
+    (row :k "NET_STAT" :v {stats.net.stat ?: ""})
+    (row :k "NET_IFACE" :v {stats.net.iface ?: ""})
+    (row :k "NET_SSID" :v {stats.net.ssid ?: ""})))
 
-		(box	:orientation "h"
-			:space-evenly "false"
-			
-			(label :text "SWAP: " :class "varlabel")
-			(label :text swap-bar-poll)
-		)
-	)
-)
+(defwidget ws-section []
+  (box :orientation "v" :space-evenly false :class "block"
+    (section :title "WORKSPACES")
+    (for ws in workspaces
+      (button :class {ws.active ? "ws active" : "ws"}
+              :onclick "hyprctl dispatch 'hl.dsp.focus({ workspace = ${ws.id} })'"
+        (box :orientation "h" :space-evenly false
+          (label :class "key" :xalign 0 :width 112 :text "${ws.active ? '▸' : ' '} [${ws.id}]")
+          (label :class "val" :xalign 0 :limit-width 32 :text {ws.apps}))))))
 
-(defwidget cpu-bar-widget []
-  (box :orientation "v" :halign "center" :spacing 8
-    ;; Baris pertama
-    (box :orientation "h" :spacing 16
-      (box :orientation "h" (label :text "CPU_0: " :class "varlabel") (label :text cpu-bar-0-poll))
-      (box :orientation "h" (label :text "CPU_1: " :class "varlabel") (label :text cpu-bar-1-poll))
-      (box :orientation "h" (label :text "CPU_2: " :class "varlabel") (label :text cpu-bar-2-poll))
-      (box :orientation "h" (label :text "CPU_3: " :class "varlabel") (label :text cpu-bar-3-poll))
-    )
-    ;; Baris kedua
-    (box :orientation "h" :spacing 16
-      (box :orientation "h" (label :text "CPU_4: " :class "varlabel") (label :text cpu-bar-4-poll))
-      (box :orientation "h" (label :text "CPU_5: " :class "varlabel") (label :text cpu-bar-5-poll))
-      (box :orientation "h" (label :text "CPU_6: " :class "varlabel") (label :text cpu-bar-6-poll))
-      (box :orientation "h" (label :text "CPU_7: " :class "varlabel") (label :text cpu-bar-7-poll))
-    )
-  )
-)
+(defwidget top-section []
+  (box :orientation "v" :space-evenly false :class "block"
+    (section :title "TOP_PROC")
+    (for p in {stats.top}
+      (box :class "row" :orientation "h" :space-evenly false
+        (label :class "val" :xalign 0 :width 200 :limit-width 22 :text {p.name})
+        (label :class "dim" :xalign 1 :width 70 :text {p.cpu})
+        (label :class "dim" :xalign 1 :width 70 :text {p.mem})))))
 
+(defwidget media-section []
+  (box :orientation "v" :space-evenly false :class "block" :visible {media.show}
+    (section :title "NOW_PLAYING")
+    (label :class "media-title" :xalign 0 :limit-width 44 :text {media.title})
+    (label :class "dim" :xalign 0 :limit-width 44 :text {media.artist})
+    (box :class "row" :orientation "h" :space-evenly false
+      (label :class "val" :text {media.bar})
+      (label :class "dim" :hexpand true :xalign 1 :text {media.time}))
+    (label :class "spectrum" :xalign 0 :visible {spectrum != ""} :text spectrum)
+    ;; three equal buttons spanning the panel width (same pattern as rofi's mode tabs)
+    (box :orientation "h" :space-evenly true :spacing 6 :class "media-buttons"
+      (button :class "btn" :hexpand true :onclick "playerctl previous" "[ 󰒮 ]")
+      (button :class "btn" :hexpand true :onclick "playerctl play-pause" "[ ${media.icon} ]")
+      (button :class "btn" :hexpand true :onclick "playerctl next" "[ 󰒭 ]"))))
 
-(defwidget core-temp-widget []
-	(box	:orientation "v"
-		:halign "center"
-		:spacing 8
-
-		(box	:orientation "h"
-			:spacing 16
-			
-			(label :text "CORE0_TMP: " :class "varlabel")
-			(label :text core0-temp-poll)
-			(label :text "CORE1_TMP: " :class "varlabel")
-			(label :text core1-temp-poll)
-
-		)
-		(box	:orientation "h"
-			:spacing 16
-			(label :text "CORE2_TMP: " :class "varlabel")
-			(label :text core2-temp-poll)
-			(label :text "CORE3_TMP: " :class "varlabel")
-			(label :text core3-temp-poll)
-		)
-	)		
-)
-	
-(defwidget os-info-widget []
-	(box	:orientation "h"
-		:halign "center"
-		:space-evenly "false"
-		:spacing 16
-
-		(box	:orientation "h"
-			:space-evenly "false"
-
-			(label :text "NAME: " :class "varlabel")
-			(label :text kernel-name-poll)
-		)
-		
-		(box	:orientation "h"
-			:space-evenly "false"
-
-			(label :text "RELEASE: " :class "varlabel")
-			(label :text kernel-release-poll)
-		)
-
-	)
-)
-
-(defwidget sysinfo-widget []
-  (box :orientation "v" 
-       :halign "center" 
-       :valign "center"
-       :space-evenly false
-       :style "padding: 0; margin: 0;"
-       :class "fullscreen-bg"
-  
-    (box :orientation "v"
-         :halign "center"
-         :valign "center"
-         :space-evenly false
-         :class "content-container"
-    
-      (show-workspace-widget)
-      (os-info-widget)
-      (uptime-widget)
-      (cpu-bar-widget)
-      (core-temp-widget)
-      (mem-bar-widget)
-      (net-widget)
-      (box :orientation "h"
-           :space-evenly false
-           :class "nameinfo"
-           :halign "center"
-          
-        (label :text "[ ")
-        (label :text name-poll)
-        (label :text " ]")
-      )
-    )
-  )
-)
+;; ---------- panel ----------
+(defwidget panel []
+  (box :orientation "v" :space-evenly false :class "panel" :vexpand true
+    (label :class "quote" :hexpand true :justify "center" :wrap true :text quote-poll)
+    (sys-section)
+    (cpu-section)
+    (mem-section)
+    (pwr-section)
+    (net-section)
+    (ws-section)
+    (top-section)
+    (media-section)
+    (box :vexpand true)
+    (label :class "nameinfo" :halign "center" :text "[ ${name-poll} ]")))
 
 (defwindow sysinfo
   :monitor 0
-  :geometry (geometry :x "0%" 
-                    :y "0%" 
-                    :width "100%" 
-                    :height "100%" 
-                    :anchor "center center"
-          )
-  :stacking "bg"
+  :geometry (geometry :x "0px" :y "0px" :width "438px" :height "100%" :anchor "top left")
+  :stacking "bottom"
   :exclusive false
+  :focusable false
   :namespace "eww-sysinfo"
-  :class "eww-sysinfo"    
-  (sysinfo-widget)
-)
+  (panel))

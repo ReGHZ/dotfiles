@@ -1,0 +1,220 @@
+#!/usr/bin/env python3
+"""eww deflisten: one JSON line per second with all system stats for the panel.
+
+Replaces the old per-core cpu-bar / mem-bar / uptime polls (13 processes
+every 0.5-1s) with a single long-running process. Slow-changing values
+(temps, battery, net, profile) are refreshed on their own, longer interval.
+"""
+import json
+import os
+import shutil
+import subprocess
+import sys
+import time
+
+BRAILLE = ["⠀", "⠁", "⠃", "⠇", "⡇", "⣇", "⣧", "⣷", "⣿"]
+
+
+def bar(pct, width=8):
+    """Same look as waybar/old eww: whole cells only, [⣿⣿⣿⠀⠀⠀⠀⠀]."""
+    pct = max(0.0, min(100.0, float(pct)))
+    full = round(pct * width / 100.0)
+    return "[" + BRAILLE[8] * full + BRAILLE[0] * (width - full) + "]"
+
+
+def human(n_bytes):
+    for unit in ("B", "K", "M", "G", "T"):
+        if n_bytes < 1024 or unit == "T":
+            return f"{n_bytes:.0f}{unit}" if unit in ("B", "K", "M") else f"{n_bytes:.1f}{unit}"
+        n_bytes /= 1024
+
+
+def read(path, default=""):
+    try:
+        with open(path) as f:
+            return f.read().strip()
+    except OSError:
+        return default
+
+
+# ---------- cpu ----------
+_prev_cpu = {}
+
+
+def cpu():
+    out = []
+    with open("/proc/stat") as f:
+        for line in f:
+            if not line.startswith("cpu") or line.startswith("cpu "):
+                continue
+            parts = line.split()
+            name, vals = parts[0], list(map(int, parts[1:]))
+            idle = vals[3] + vals[4]
+            total = sum(vals[:8])
+            p_idle, p_total = _prev_cpu.get(name, (idle, total))
+            _prev_cpu[name] = (idle, total)
+            d_total = total - p_total
+            pct = 0 if d_total <= 0 else 100 * (d_total - (idle - p_idle)) / d_total
+            out.append({"label": f"CPU_{len(out)}", "bar": bar(pct), "pct": f"{pct:.0f}%"})
+    return out
+
+
+# ---------- memory / disk ----------
+def mem():
+    info = {}
+    with open("/proc/meminfo") as f:
+        for line in f:
+            k, v = line.split(":", 1)
+            info[k] = int(v.split()[0]) * 1024
+    used = info["MemTotal"] - info["MemAvailable"]
+    swap_used = info["SwapTotal"] - info["SwapFree"]
+    m = 100 * used / info["MemTotal"]
+    s = 100 * swap_used / info["SwapTotal"] if info["SwapTotal"] else 0
+    du = shutil.disk_usage("/")
+    d = 100 * du.used / du.total
+    return {
+        "mem": {"bar": bar(m), "pct": f"{m:.0f}%", "txt": f"{human(used)}/{human(info['MemTotal'])}"},
+        "swap": {"bar": bar(s), "pct": f"{s:.0f}%", "txt": f"{human(swap_used)}/{human(info['SwapTotal'])}"},
+        "disk": {"bar": bar(d), "pct": f"{d:.0f}%", "txt": f"{human(du.used)}/{human(du.total)}"},
+    }
+
+
+# ---------- temps ----------
+def temps():
+    out = []
+    for h in sorted(os.listdir("/sys/class/hwmon")):
+        base = f"/sys/class/hwmon/{h}"
+        if read(f"{base}/name") != "coretemp":
+            continue
+        for fn in sorted(os.listdir(base)):
+            if fn.endswith("_label") and read(f"{base}/{fn}").startswith("Core"):
+                label = read(f"{base}/{fn}").replace("Core ", "CORE") + "_TMP"
+                val = int(read(f"{base}/{fn[:-6]}_input", "0")) / 1000
+                out.append({"label": label, "val": f"+{val:.1f}°C"})
+    out.sort(key=lambda t: int(t["label"][4:-4]))
+    return out
+
+
+# ---------- battery / power ----------
+def battery():
+    bats = [b for b in os.listdir("/sys/class/power_supply") if b.startswith("BAT")]
+    if not bats:
+        return {"show": False}
+    b = f"/sys/class/power_supply/{bats[0]}"
+    cap = int(read(f"{b}/capacity", "0"))
+    status = read(f"{b}/status", "Unknown").upper()
+    # µA * µV -> W ; falls back to power_now (µW) if present
+    if os.path.exists(f"{b}/power_now"):
+        watts = int(read(f"{b}/power_now", "0")) / 1e6
+    else:
+        watts = int(read(f"{b}/current_now", "0")) * int(read(f"{b}/voltage_now", "0")) / 1e12
+    left = "--"
+    cur = int(read(f"{b}/current_now", "0"))
+    if cur > 0 and os.path.exists(f"{b}/charge_now"):
+        now, full = int(read(f"{b}/charge_now")), int(read(f"{b}/charge_full"))
+        hours = now / cur if status == "DISCHARGING" else (full - now) / cur if status == "CHARGING" else None
+        if hours is not None:
+            left = f"{int(hours)}h{int(hours * 60 % 60):02d}m"
+    try:
+        profile = subprocess.run(["powerprofilesctl", "get"], capture_output=True, text=True, timeout=2).stdout.strip() or "N/A"
+    except (OSError, subprocess.SubprocessError):
+        profile = "N/A"
+    return {"show": True, "bar": bar(cap), "pct": f"{cap}%", "status": status,
+            "draw": f"{watts:.1f}W", "left": left, "profile": profile}
+
+
+# ---------- network ----------
+def net():
+    iface = "OFFLINE"
+    for name in sorted(os.listdir("/sys/class/net")):
+        if name == "lo":
+            continue
+        if read(f"/sys/class/net/{name}/operstate") == "up":
+            iface = name
+            break
+    ssid = "N/A"
+    if iface != "OFFLINE" and os.path.isdir(f"/sys/class/net/{iface}/wireless"):
+        try:
+            res = subprocess.run(["nmcli", "-t", "-f", "active,ssid", "dev", "wifi"],
+                                 capture_output=True, text=True, timeout=3).stdout
+            ssid = next((l.split(":", 1)[1] for l in res.splitlines() if l.startswith("yes:")), "N/A")
+        except (OSError, subprocess.SubprocessError):
+            pass
+    return {"stat": "OFFLINE" if iface == "OFFLINE" else "ONLINE", "iface": iface, "ssid": ssid}
+
+
+# ---------- top processes (CPU delta between samples, like btop) ----------
+_prev_proc = {}
+_prev_proc_t = None
+CLK = os.sysconf("SC_CLK_TCK")
+PAGE = os.sysconf("SC_PAGE_SIZE")
+NCPU = os.cpu_count() or 1
+
+
+def top(n=4):
+    global _prev_proc_t
+    now = time.monotonic()
+    cur, rows = {}, []
+    for pid in os.listdir("/proc"):
+        if not pid.isdigit():
+            continue
+        try:
+            with open(f"/proc/{pid}/stat") as f:
+                data = f.read()
+            comm = data[data.index("(") + 1:data.rindex(")")]
+            fields = data[data.rindex(")") + 2:].split()
+            ticks = int(fields[11]) + int(fields[12])
+            rss = int(fields[21]) * PAGE
+        except (OSError, ValueError, IndexError):
+            continue
+        cur[pid] = ticks
+        if _prev_proc_t is not None and pid in _prev_proc:
+            pct = 100 * (ticks - _prev_proc[pid]) / CLK / (now - _prev_proc_t) / NCPU
+            rows.append((pct, comm, rss))
+    _prev_proc.clear()
+    _prev_proc.update(cur)
+    _prev_proc_t = now
+    rows.sort(reverse=True)
+    return [{"name": c[:18], "cpu": f"{p:.1f}%", "mem": human(r)} for p, c, r in rows[:n]]
+
+
+def pairs(items):
+    return [items[i:i + 2] for i in range(0, len(items), 2)]
+
+
+def uptime():
+    secs = int(float(read("/proc/uptime", "0").split()[0]))
+    return f"{secs // 3600}:{secs % 3600 // 60:02d}:{secs % 60:02d}"
+
+
+def main():
+    slow = {}
+    tick = 0
+    top_cache = []
+    top()  # prime the deltas
+    while True:
+        if tick % 10 == 0:
+            slow = {"temps": temps(), "bat": battery(), "net": net()}
+        if tick % 3 == 0:
+            top_cache = top()
+        cpus = cpu()
+        payload = {
+            "cpu_rows": pairs(cpus),
+            "temp_rows": pairs(slow["temps"]),
+            **mem(),
+            **slow,
+            "top": top_cache,
+            "uptime": uptime(),
+            "time": time.strftime("%H.%M %a %b %d"),
+        }
+        sys.stdout.write(json.dumps(payload, ensure_ascii=False) + "\n")
+        sys.stdout.flush()
+        tick += 1
+        time.sleep(1)
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except (BrokenPipeError, KeyboardInterrupt):
+        pass

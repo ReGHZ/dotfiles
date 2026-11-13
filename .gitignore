@@ -1,0 +1,7 @@
+# python bytecode from eww/waybar scripts
+__pycache__/
+*.pyc
+
+# backups
+*.bak
+*.bak-*

@@ -2,12 +2,19 @@
 
 # Import Current Theme
 type="$HOME/.config/rofi/themes"
-style='style-1.rasi'
+style='popup.rasi'
+# waybar visible (windows open) -> dropdown under the PWR module (top-left);
+# no waybar (empty workspace, only eww) -> screen center
+if pgrep -x waybar >/dev/null 2>&1; then
+	place='window {location: northwest; anchor: northwest; x-offset: 9px; y-offset: 9px;}'
+else
+	place='window {location: center; anchor: center; x-offset: 0px; y-offset: 0px;}'
+fi
 theme="$type/$style"
 
 # Theme Elements
 prompt="$(hostname)"
-mesg="[Uptime: $(uptime -p | sed -e 's/up //g')]"
+mesg="uptime $(uptime -p | sed -e 's/up //g')"
 
 if [[ "$theme" == *'themes'* ]]; then
 	list_col='1'
@@ -15,18 +22,19 @@ if [[ "$theme" == *'themes'* ]]; then
 fi
 
 # Options (pure ASCII)
-option_1="[Lock]"
-option_2="[Logout]"
-option_3="[Suspend]"
-option_4="[Hibernate]"
-option_5="[Reboot]"
-option_6="[Shutdown]"
-yes='[Yes]'
-no='[No]'
+option_1="[LOCK]"
+option_2="[LOGOUT]"
+option_3="[SUSPEND]"
+option_4="[HIBERNATE]"
+option_5="[REBOOT]"
+option_6="[SHUTDOWN]"
+yes='[YES]'
+no='[NO]'
 
 # Rofi CMD
 rofi_cmd() {
-	rofi -theme-str "listview {columns: $list_col; lines: $list_row;}" \
+	rofi -theme-str "$place" \
+		-theme-str "listview {columns: $list_col; lines: $list_row;}" \
 		-theme-str 'textbox-prompt-colon {str: "[PWR]";}' \
 		-dmenu \
 		-p "$prompt" \
@@ -37,14 +45,14 @@ rofi_cmd() {
 
 # Confirmation CMD
 confirm_cmd() {
-	rofi -theme-str 'window {location: center; anchor: center; fullscreen: false; width: 350px;}' \
+	rofi -theme-str "$place" \
 		-theme-str 'mainbox {orientation: vertical; children: [ "message", "listview" ];}' \
 		-theme-str 'listview {columns: 2; lines: 1;}' \
 		-theme-str 'element-text {horizontal-align: 0.5;}' \
 		-theme-str 'textbox {horizontal-align: 0.5;}' \
 		-dmenu \
 		-p 'Confirmation' \
-		-mesg 'Are you sure?' \
+		-mesg 'are you sure?' \
 		-theme "$theme"
 }
 
@@ -65,12 +73,12 @@ confirm_run () {
 # Run selected command
 run_cmd() {
 	case "$1" in
-		'--opt1') hyprlock ;;
-		'--opt2') confirm_run 'hyprctl dispatch hl.dsp.exit()' ;;
+		'--opt1') pidof hyprlock || hyprlock ;;
+		'--opt2') confirm_run "$HOME/.local/bin/hypr-exit logout" ;;
 		'--opt3') confirm_run 'amixer set Master mute' 'systemctl suspend' ;;
 		'--opt4') confirm_run 'systemctl hibernate' ;;
-		'--opt5') confirm_run 'systemctl reboot' ;;
-		'--opt6') confirm_run 'systemctl poweroff' ;;
+		'--opt5') confirm_run "$HOME/.local/bin/hypr-exit reboot" ;;
+		'--opt6') confirm_run "$HOME/.local/bin/hypr-exit poweroff" ;;
 	esac
 }
 
