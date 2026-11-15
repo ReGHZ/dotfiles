@@ -78,8 +78,8 @@
   
   "custom/pacman": {
     "format": "PKG: {}",
-    "exec": "bash -c 'count=$(checkupdates | wc -l); [[ $count -gt 0 ]] && echo $count || echo \"\"'",
-    "on-click": "kitty --title 'pacman' sudo pacman -Syu",
+    "exec": "~/.config/waybar/scripts/updates.sh",
+    "on-click": "kitty --title 'pacman' sh -c 'sudo pacman -Syu; pkill -RTMIN+8 waybar'",
     "interval": 3600,
     "signal": 8,
     "tooltip-format": "{} updates available"
