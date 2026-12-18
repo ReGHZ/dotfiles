@@ -1,0 +1,56 @@
+#!/usr/bin/env bash
+# Backlight untuk hypridle: idle-brightness dim|off|restore
+#
+# Pengganti `brightnessctl -s set 10%` / `brightnessctl -r`. Masalahnya dulu:
+# hypridle kadang memicu timeout 150 detik lagi saat layar sudah 0 (tanpa
+# resume di antaranya), jadi `-s` menimpa nilai asli dengan 0/10% dan setiap
+# `-r` sesudahnya "memulihkan" ke layar gelap.
+#
+# Di sini nilai asli disimpan HANYA sekali per siklus idle (file belum ada),
+# dim tidak pernah menaikkan layar yang sudah lebih gelap, dan restore yang
+# kedua (listener 150 & 360 sama-sama resume) tidak melakukan apa-apa.
+
+dir=${XDG_RUNTIME_DIR:-/tmp}/idle-brightness
+mkdir -p "$dir"
+saved=$dir/saved
+log=$dir/log
+
+exec 9>"$dir/lock"
+flock 9
+
+cur=$(brightnessctl -q get)
+max=$(brightnessctl -q max)
+min=$(( max * 5 / 100 ))   # restore tidak pernah ke bawah 5%
+
+say() { echo "$(date '+%F %T') $1 cur=$cur saved=$(cat "$saved" 2>/dev/null || echo -)  $2" >>"$log"; }
+
+case $1 in
+    dim|off)
+        [[ -f $saved ]] || echo "$cur" >"$saved"
+        if [[ $1 == off ]]; then target=0; else target=$(( max * 10 / 100 )); fi
+        if (( cur > target )); then
+            brightnessctl -q set "$target"
+            say "$1" "-> $target"
+        else
+            say "$1" "(sudah <= $target, dibiarkan)"
+        fi
+        ;;
+    restore)
+        if [[ -f $saved ]]; then
+            val=$(<"$saved")
+            rm -f "$saved"
+            (( val < min )) && val=$min
+            brightnessctl -q set "$val"
+            say restore "-> $val"
+        else
+            say restore "(tidak ada yang disimpan, dibiarkan)"
+        fi
+        ;;
+    *)
+        echo "pakai: ${0##*/} dim|off|restore" >&2
+        exit 1
+        ;;
+esac
+
+# log kecil saja (tmpfs), simpan 200 baris terakhir
+tail -n 200 "$log" >"$log.tmp" && mv "$log.tmp" "$log"

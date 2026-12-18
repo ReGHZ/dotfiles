@@ -68,6 +68,7 @@ window#waybar {
 #custom-brightness,
 #custom-battery,
 #network,
+#custom-lan,
 #custom-bluetooth,
 #custom-power-manager,
 #clock {
@@ -89,6 +90,7 @@ window#waybar {
 #custom-brightness:hover,
 #custom-battery:hover,
 #network:hover,
+#custom-lan:hover,
 #custom-bluetooth:hover,
 #custom-power-manager:hover,
 #clock:hover {
@@ -122,6 +124,16 @@ window#waybar {
 #custom-bluetooth.inactive {
   opacity: 0.3;
   color: @outline;
+}
+
+/* LAN di bawah gigabit (100M dll.) = warna warning */
+#custom-lan.slow {
+  color: @secondary;
+}
+
+#custom-lan.slow:hover {
+  color: @on_secondary;
+  background: @secondary;
 }
 
 #network.disconnected {

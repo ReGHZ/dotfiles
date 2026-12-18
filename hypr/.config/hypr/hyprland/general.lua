@@ -110,9 +110,8 @@ hl.config({
     },
 })
 
--- Example per-device config (carried over unchanged; "epic-mouse-v1" is a
--- placeholder name from the default config, replace with your real device)
 hl.device({
-    name = "epic-mouse-v1",
-    sensitivity = -0.5,
+    name = "elan0504:01-04f3:3091-touchpad",
+    sensitivity = 0.15,
+    accel_profile = "flat",
 })

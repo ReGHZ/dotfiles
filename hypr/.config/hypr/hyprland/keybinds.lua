@@ -45,10 +45,6 @@ hl.bind(mainMod .. " + W", hl.dsp.exec_cmd("~/.local/bin/eww-panel-toggle"))
 -- Lock screen
 hl.bind(mainMod .. " + L", hl.dsp.exec_cmd("pidof hyprlock || hyprlock"))
 
--- Rescue: force monitor back on if the screen ever appears stuck black.
--- locked = true so it still fires while the screen is locked.
-hl.bind(mainMod .. " + SHIFT + P", hl.dsp.dpms({ action = "on" }), { locked = true })
-
 -- Screenshot
 hl.bind(mainMod .. " + Print", hl.dsp.exec_cmd("~/.config/rofi/scripts/screenshot.sh"))
 hl.bind("Print", hl.dsp.exec_cmd("~/.config/rofi/scripts/screenshot.sh \"[AREA] Select Area\""))

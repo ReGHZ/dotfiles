@@ -8,6 +8,7 @@
     "clock",
     "hyprland/workspaces",
     "network",
+    "custom/lan",
     "custom/pacman"
   ],
   "modules-center": ["custom/weather","custom/media"],
@@ -58,7 +59,7 @@
   "network": {
     "interval": 5,
     "format-wifi": "NET: {essid} {icon}",
-    "format-ethernet": "NET: eth",
+    "format-ethernet": "",  // kabel: disembunyikan, diganti custom/lan (ada kecepatan)
     "format-disconnected": "NET: off",
     "tooltip-format": "[{ifname}]\nIP: {ipaddr}/{cidr}",
     "on-click": "kitty --title nmtui -e nmtui",
@@ -76,6 +77,13 @@
   },
   
   
+  "custom/lan": {
+    "exec": "~/.config/waybar/scripts/lan_speed.sh",
+    "return-type": "json",
+    "interval": 5,
+    "on-click": "kitty --title nmtui -e nmtui"
+  },
+
   "custom/pacman": {
     "format": "PKG: {}",
     "exec": "~/.config/waybar/scripts/updates.sh",
