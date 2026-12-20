@@ -1,25 +1,28 @@
 #!/bin/bash
+# Kutipan ala 苟道 (gou dao) — satu per workspace, semua dari sumber asli:
+#  1 道德经·7   2 稳字经 (我师兄实在太稳健了)   3 周易·系辞下   4 李康《运命论》
+#  5 道德经·22  6 庄子·山木   7 道德经·73   8 道德经·44   9 周易·乾卦   10 庄子·山木
 
 workspace_id=$(hyprctl activeworkspace -j | jq -r '.id')
 
 if [ $workspace_id == 1 ]; then
-	echo "「　思想を閉ざす事勿れ\n変化を恐るる事勿れ　」"
+	echo "「　后其身而身先\n外其身而身存　」"
 elif [ $workspace_id == 2 ]; then
-	echo "「　望む真に非ず\n真実を常求めよ　」"
+	echo "「　道无尽　心有垠\n踏实路　莫空落　」"
 elif [ $workspace_id == 3 ]; then
-	echo "「　科学をもって\n自然の理を理解せよ　」"
+	echo "「　藏器于身\n待时而动　」"
 elif [ $workspace_id == 4 ]; then
-	echo "「　各々は　己が肉体を\n制する権利を持つものなり　」"
+	echo "「　木秀于林\n风必摧之　」"
 elif [ $workspace_id == 5 ]; then
-	echo "「　善に神必要非ず　」"
+	echo "「　夫唯不争\n故天下莫能与之争　」"
 elif [ $workspace_id == 6 ]; then
-	echo "「　自業あれば　自得あり　」"
+	echo "「　直木先伐\n甘井先竭　」"
 elif [ $workspace_id == 7 ]; then
-	echo "「　己が欲するよう他を接せよ\n他の視点を尊重せよ　」"
+	echo "「　勇于敢则杀\n勇于不敢则活　」"
 elif [ $workspace_id == 8 ]; then
-	echo "「　他人と\n来たるべき未来を考慮せよ　」"
+	echo "「　知足不辱　知止不殆\n可以长久　」"
 elif [ $workspace_id == 9 ]; then
-	echo "「　人生一本道に非ず　」"
+	echo "「　潜龙勿用　」"
 elif [ $workspace_id == 10 ]; then
-	echo "「　去れば花園を築くべし　」"
+	echo "「　进不敢为前\n退不敢为后　」"
 fi
