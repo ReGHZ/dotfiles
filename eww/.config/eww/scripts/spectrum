@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """eww deflisten: audio spectrum line (▁▂▃▅▇█) from cava.
 
-cava only runs while a player reports "Playing"; otherwise it is stopped
-and an empty line is emitted, so there is no cost when nothing plays.
+cava only runs while some player reports "Playing" (any of them, via
+`playerctl --all-players`); otherwise it is stopped and an empty line is
+emitted, so there is no cost when nothing plays.
 """
 import ctypes
 import os
@@ -78,11 +79,25 @@ def main():
     with open(CONF, "w") as f:
         f.write(CONFIG)
     out("")
-    follow = subprocess.Popen(["playerctl", "--follow", "status"], stdout=subprocess.PIPE,
+    follow = subprocess.Popen(["playerctl", "--all-players", "--follow", "status",
+                               "--format", "{{playerInstance}} {{status}}"], stdout=subprocess.PIPE,
                               stderr=subprocess.DEVNULL, text=True, preexec_fn=_die_with_parent)
+    statuses = {}  # playerInstance -> last status ("" once it quit)
+    # --follow prints only one player's state at start (verified): read every player once first
+    for name in subprocess.run(["playerctl", "-l"], capture_output=True, text=True).stdout.split():
+        statuses[name] = subprocess.run(["playerctl", "-p", name, "status"],
+                                        capture_output=True, text=True).stdout.strip()
+    if "Playing" in statuses.values():
+        start()
     try:
         for line in follow.stdout:
-            start() if line.strip() == "Playing" else stop()
+            name, _, status = line.strip().partition(" ")
+            if name:
+                statuses[name] = status
+            else:  # a player vanished: keep only the ones still on the bus
+                alive = set(subprocess.run(["playerctl", "-l"], capture_output=True, text=True).stdout.split())
+                statuses = {n: st for n, st in statuses.items() if n in alive}
+            start() if "Playing" in statuses.values() else stop()
     finally:
         stop()
 

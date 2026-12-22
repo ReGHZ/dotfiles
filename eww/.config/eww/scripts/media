@@ -1,8 +1,11 @@
 #!/usr/bin/env python3
 """eww deflisten: now-playing info with a braille progress bar.
 
-Metadata/status changes come from `playerctl --follow` (event driven);
+Metadata/status changes come from `playerctl --all-players --follow` (event driven);
 position is only sampled once per second while something is Playing.
+Shows the player that is Playing (the latest one to start); when nothing plays it
+keeps showing the last player that did, paused. Without --all-players playerctl
+follows one arbitrary player and got stuck on a paused YouTube while Adam played.
 """
 import ctypes
 import json
@@ -14,9 +17,11 @@ import time
 
 BRAILLE = ["⠀", "⠁", "⠃", "⠇", "⡇", "⣇", "⣧", "⣷", "⣿"]
 SEP = "\x1f"
-FMT = SEP.join(["{{status}}", "{{artist}}", "{{title}}", "{{mpris:length}}", "{{playerName}}"])
+FMT = SEP.join(["{{status}}", "{{artist}}", "{{title}}", "{{mpris:length}}", "{{playerInstance}}"])
 
 state = {"show": False, "status": "", "artist": "", "title": "", "len": 0, "player": ""}
+players = {}   # playerInstance (as in `playerctl -l`) -> {"status", "artist", "title", "len"}
+current = ""   # playerInstance being shown
 lock = threading.Lock()
 
 def _die_with_parent():
@@ -56,10 +61,11 @@ def emit():
         "show": s["show"],
         "playing": s["status"] == "Playing",
         "title": s["title"] or "Unknown",
-        "artist": s["artist"] or s["player"],
+        "artist": s["artist"] or s["player"].split(".instance")[0],
         "bar": bar(pos / length if length else 0, cells),
         "time": t,
         "icon": "󰏤" if s["status"] == "Playing" else "󰐊",
+        "player": s["player"],
     }
     sys.stdout.write(json.dumps(payload, ensure_ascii=False) + "\n")
     sys.stdout.flush()
@@ -72,22 +78,74 @@ def ticker():
             emit()
 
 
+def seed():
+    """`--all-players --follow` prints only one player's state at start (verified), so read every
+    player once first; otherwise a player that is already Playing stays unseen until it changes."""
+    for name in sorted(live_players()):
+        try:
+            out = subprocess.run(["playerctl", "-p", name, "metadata", "--format", FMT],
+                                 capture_output=True, text=True, timeout=2).stdout
+        except (OSError, subprocess.SubprocessError):
+            continue
+        parts = out.rstrip("\n").split(SEP)
+        if len(parts) >= 5 and parts[0]:
+            parts[4] = parts[4] or name
+            with lock:
+                update(parts)
+
+
 def main():
+    seed()
     emit()
     threading.Thread(target=ticker, daemon=True).start()
-    proc = subprocess.Popen(["playerctl", "--follow", "metadata", "--format", FMT],
+    proc = subprocess.Popen(["playerctl", "--all-players", "--follow", "metadata", "--format", FMT],
                             stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, preexec_fn=_die_with_parent)
     for line in proc.stdout:
         parts = line.rstrip("\n").split(SEP)
         with lock:
-            if len(parts) < 5 or not parts[0]:
-                state.update(show=False, status="")
-            else:
-                status, artist, title, length, player = parts[:5]
-                state.update(show=status in ("Playing", "Paused"), status=status, artist=artist,
-                             title=title, len=int(length) if length.isdigit() else 0, player=player)
+            update(parts)
         emit()
 
+
+def live_players():
+    try:
+        out = subprocess.run(["playerctl", "-l"], capture_output=True, text=True, timeout=2).stdout
+        return set(out.split())
+    except (OSError, subprocess.SubprocessError):
+        return set(players)
+
+
+def update(parts):
+    """Fold one --all-players metadata line into `players`, then pick who is shown."""
+    global current
+    if len(parts) < 5 or not parts[4]:
+        # a player vanished (playerctl prints an empty line): drop the ones that are gone
+        alive = live_players()
+        for name in list(players):
+            if name not in alive:
+                del players[name]
+    else:
+        status, artist, title, length, name = parts[:5]
+        if not status:  # this player quit
+            players.pop(name, None)
+            name = ""
+        else:
+            players[name] = {"status": status, "artist": artist, "title": title,
+                             "len": int(length) if length.isdigit() else 0}
+        if name and (status == "Playing" or current not in players):
+            current = name
+    if current not in players or players[current]["status"] != "Playing":
+        playing = [n for n, p in players.items() if p["status"] == "Playing"]
+        if playing:
+            current = playing[-1]
+        elif current not in players:
+            current = next(iter(players), "")
+    p = players.get(current)
+    if p is None:
+        state.update(show=False, status="", player="")
+    else:
+        state.update(show=p["status"] in ("Playing", "Paused"), status=p["status"], artist=p["artist"],
+                     title=p["title"], len=p["len"], player=current)
 
 if __name__ == "__main__":
     try:

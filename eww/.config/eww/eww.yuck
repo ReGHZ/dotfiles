@@ -7,9 +7,11 @@
 (deflisten stats :initial '{"cpu_rows":[],"temp_rows":[],"mem":{},"swap":{},"disk":{},"bat":{"show":false},"net":{},"top":[],"uptime":"","time":""}'
   "scripts/stats")
 (deflisten workspaces :initial "[]" "scripts/workspaces")
-(deflisten media :initial '{"show":false,"playing":false,"title":"","artist":"","bar":"","time":"","icon":""}'
+(deflisten media :initial '{"show":false,"playing":false,"title":"","artist":"","bar":"","time":"","icon":"","player":""}'
   "scripts/media")
 (deflisten spectrum :initial "" "scripts/spectrum")
+;; sample rate DAC USB, skrip yang sama dengan waybar custom/dac (DAC 96k / DAC idle / DAC --)
+(defpoll dac :interval "2s" :initial '{"text":""}' "bash ~/.config/waybar/scripts/dac_ascii.sh")
 
 (defpoll quote-poll :interval "1s" "scripts/get-workspace")
 (defpoll kernel-release-poll :interval "5m" "uname -r")
@@ -116,11 +118,13 @@
       (label :class "val" :text {media.bar})
       (label :class "dim" :hexpand true :xalign 1 :text {media.time}))
     (label :class "spectrum" :xalign 0 :visible {spectrum != ""} :text spectrum)
-    ;; three equal buttons spanning the panel width (same pattern as rofi's mode tabs)
+    (label :class "dim" :xalign 1 :visible {dac.text != ""} :text {dac.text})
+    ;; three equal buttons spanning the panel width (same pattern as rofi's mode tabs);
+    ;; -p media.player: control the player shown above, not playerctl's arbitrary default
     (box :orientation "h" :space-evenly true :spacing 6 :class "media-buttons"
-      (button :class "btn" :hexpand true :onclick "playerctl previous" "[ 󰒮 ]")
-      (button :class "btn" :hexpand true :onclick "playerctl play-pause" "[ ${media.icon} ]")
-      (button :class "btn" :hexpand true :onclick "playerctl next" "[ 󰒭 ]"))))
+      (button :class "btn" :hexpand true :onclick "playerctl -p ${media.player} previous" "[ 󰒮 ]")
+      (button :class "btn" :hexpand true :onclick "playerctl -p ${media.player} play-pause" "[ ${media.icon} ]")
+      (button :class "btn" :hexpand true :onclick "playerctl -p ${media.player} next" "[ 󰒭 ]"))))
 
 ;; ---------- panel ----------
 (defwidget panel []

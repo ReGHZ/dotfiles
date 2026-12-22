@@ -13,15 +13,20 @@ Managed with GNU Stow. Built for **Arch / CachyOS** with **Hyprland 0.57+ (Lua c
 
 ```
 bin/        -> ~/.local/bin   walset (wallpaper picker), walset-backend, togglebar.sh,
-                              hypr-exit, eww-panel-toggle, night-mode.sh
+                              hypr-exit, eww-panel-toggle, night-mode.sh,
+                              media-focus (audio focus: a player starts -> others pause)
 eww/        -> ~/.config/eww  left sysinfo panel shown on empty workspaces
 hypr/       -> ~/.config/hypr hyprland (Lua), hyprlock, hypridle
 kitty/      -> ~/.config/kitty
 matugen/    -> ~/.config/matugen   color templates for every component
+pipewire/   -> ~/.config/pipewire  hi-res: DAC rate follows the playing stream
+                                   (allowed-rates + node.force-rate, notifications excluded)
 rofi/       -> ~/.config/rofi      launcher, power menu, screenshot, clipboard,
                                    notes, wallpaper grid, waybar popups
 swaync/     -> ~/.config/swaync    notification center
+tests/      -> not stowed           bash tests for media-focus, dac indicator, force-rate, eww media/spectrum
 waybar/     -> ~/.config/waybar    top bar (only when windows are open)
+wireplumber/-> ~/.config/wireplumber  SNOWSKY Melody: all rates, hardware volume
 xdg/        -> ~/.config/xdg-desktop-portal
 wallpapers/ -> default wallpaper (not stowed, used as fallback)
 
@@ -115,8 +120,12 @@ Stow the modules:
 
 ```bash
 stow eww hypr kitty matugen rofi swaync waybar xdg
-stow --no-folding bin
+stow --no-folding bin pipewire wireplumber
 ```
+
+For `pipewire` and `wireplumber`, move away any existing file with the same name
+under `~/.config/pipewire/*.conf.d/` or `~/.config/wireplumber/wireplumber.conf.d/`
+first, then `systemctl --user restart wireplumber pipewire pipewire-pulse`.
 
 `--no-folding` for `bin` keeps `~/.local/bin` a real directory with one symlink
 per script. Without it `~/.local/bin` itself becomes a symlink into the repo and

@@ -65,6 +65,7 @@ window#waybar {
 #custom-notification,
 #custom-media,
 #custom-volume,
+#custom-dac,
 #custom-brightness,
 #custom-battery,
 #network,
@@ -121,6 +122,16 @@ window#waybar {
 }
 
 /* Status khusus */
+/* DAC: on = sedang memutar (tampil rate), idle/-- = redup */
+#custom-dac.on {
+  color: @secondary;
+}
+#custom-dac.idle,
+#custom-dac.off {
+  opacity: 0.4;
+  color: @outline;
+}
+
 #custom-bluetooth.inactive {
   opacity: 0.3;
   color: @outline;

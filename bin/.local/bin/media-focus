@@ -1,0 +1,44 @@
+#!/bin/bash
+# media-focus: audio focus ala Android untuk pemutar MPRIS.
+# Saat satu pemutar mulai Playing, pemutar lain yang sedang Playing di-pause.
+#
+# Sengaja TIDAK pernah melanjutkan (play) pemutar lain: Adam melapor "Stopped"
+# sesaat setiap ganti lagu, dan auto-lanjut menyalakan YouTube di jeda itu.
+# Yang di-pause tetap pause sampai kamu play sendiri.
+#
+# Pemakaian: media-focus          (jalan terus, dipanggil dari hypr execs.lua)
+#            media-focus --once   (satu sesi --follow lalu keluar; untuk tes)
+set -u
+
+exec 9>"${XDG_RUNTIME_DIR:-/tmp}/media-focus.lock"
+flock -n 9 || exit 0
+
+on_playing() {
+    local current=$1 p
+    while read -r p; do
+        [ -z "$p" ] && continue
+        [ "$p" = "$current" ] && continue
+        case "$p" in playerctld*) continue ;; esac   # proxy, bukan pemutar asli
+        if [ "$(playerctl -p "$p" status 2>/dev/null)" = "Playing" ]; then
+            playerctl -p "$p" pause 2>/dev/null
+        fi
+    done < <(playerctl -l 2>/dev/null)
+}
+
+follow() {
+    playerctl --all-players --follow status --format '{{playerInstance}} {{status}}' 2>/dev/null |
+    while read -r player status; do
+        case "$player" in playerctld*) continue ;; esac   # event dari proxy: abaikan
+        [ "$status" = "Playing" ] && on_playing "$player"
+    done
+}
+
+if [ "${1:-}" = "--once" ]; then
+    follow
+    exit 0
+fi
+
+while true; do
+    follow
+    sleep 2
+done

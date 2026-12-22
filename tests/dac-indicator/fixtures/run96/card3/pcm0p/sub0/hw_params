@@ -1,0 +1,6 @@
+access: MMAP_INTERLEAVED
+format: S32_LE
+subformat: STD
+channels: 2
+rate: 96000 (96000/1)
+period_size: 2048

@@ -12,4 +12,5 @@ hl.on("hyprland.start", function()
     hl.exec_cmd("hypridle")
     hl.exec_cmd("eww daemon")
     hl.exec_cmd("~/.local/bin/togglebar.sh")
+    hl.exec_cmd("~/.local/bin/media-focus") -- audio focus: media baru play -> yang lain pause
 end)

@@ -1,0 +1,16 @@
+#!/bin/bash
+# playerctl tiruan untuk tes media-focus.
+# $FAKE_STATE: baris "nama status"; $FAKE_LOG: semua argumen yang dipanggil; $FAKE_EVENTS: isi --follow.
+echo "$*" >> "$FAKE_LOG"
+set_status() { sed -i "s/^$1 .*/$1 $2/" "$FAKE_STATE"; }
+case "$1" in
+  -l) cut -d' ' -f1 "$FAKE_STATE" ;;
+  -p)
+    name=$2; cmd=$3
+    case "$cmd" in
+      status) awk -v n="$name" '$1==n{print $2}' "$FAKE_STATE" ;;
+      pause)  set_status "$name" Paused ;;
+      play)   set_status "$name" Playing ;;
+    esac ;;
+  --all-players) cat "$FAKE_EVENTS" ;;
+esac

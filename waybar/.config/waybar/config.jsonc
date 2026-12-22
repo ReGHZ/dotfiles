@@ -15,6 +15,7 @@
   "modules-right": [
   "custom/notification",
   "custom/brightness",
+  "custom/dac",
   "custom/volume",
   "custom/battery"],
 
@@ -147,6 +148,14 @@
     "on-scroll-down": "brightnessctl set 1%- && pkill -SIGRTMIN+9 waybar"
   },
   
+  "custom/dac": {
+    "format": "{}",
+    "exec": "bash ~/.config/waybar/scripts/dac_ascii.sh",
+    "return-type": "json",
+    "interval": 2,
+    "tooltip": true
+  },
+
   "custom/volume": {
     "format": "{text} {percentage}%",
     "exec": "bash ~/.config/waybar/scripts/volume_ascii.sh",

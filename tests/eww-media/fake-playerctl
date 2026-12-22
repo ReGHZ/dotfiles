@@ -1,0 +1,23 @@
+#!/bin/bash
+# playerctl tiruan untuk tes skrip eww (media, spectrum).
+# --follow: cetak baris $FAKE_EVENTS satu per satu (jeda 0.4 s), catat "event <baris>" ke $FAKE_LOG,
+#           lalu "eof" setelah baris terakhir. Field dipisah "|" di file, diubah ke \x1f untuk metadata.
+# Seperti playerctl asli, --follow TIDAK mencetak status awal semua pemutar; status awal hanya
+# bisa dibaca per pemutar: -p X metadata --format F / -p X status, dari $FAKE_SEED
+# (baris "status|artist|title|length|instance"). -l: cetak $FAKE_PLAYERS. -p X position: 0.
+case "$*" in
+  *--follow*)
+    sleep 0.3
+    while IFS= read -r line; do
+      echo "event $line" >> "$FAKE_LOG"
+      case "$*" in *metadata*) printf '%s\n' "${line//|/$'\x1f'}" ;; *) printf '%s\n' "$line" ;; esac
+      sleep 0.4
+    done < "$FAKE_EVENTS"
+    echo eof >> "$FAKE_LOG" ;;
+  -l) printf '%s\n' ${FAKE_PLAYERS:-adam firefox} ;;
+  "-p "*" metadata --format "*)
+    l=$(awk -F'|' -v n="$2" '$5==n' "${FAKE_SEED:-/dev/null}"); [ -n "$l" ] && printf '%s\n' "${l//|/$'\x1f'}" ;;
+  "-p "*" status")
+    awk -F'|' -v n="$2" '$5==n{print $1}' "${FAKE_SEED:-/dev/null}" ;;
+  *position*) echo 0 ;;
+esac
